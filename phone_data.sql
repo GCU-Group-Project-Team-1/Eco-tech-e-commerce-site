@@ -2,10 +2,10 @@
 -- version 5.2.1
 -- https://www.phpmyadmin.net/
 --
--- Host: localhost
--- Generation Time: Oct 09, 2026 at 03:44 AM
+-- Host: 127.0.0.1
+-- Generation Time: Oct 12, 2026 at 01:01 AM
 -- Server version: 10.4.32-MariaDB
--- PHP Version: 8.2.12
+-- PHP Version: 8.0.30
 
 SET SQL_MODE = "NO_AUTO_VALUE_ON_ZERO";
 START TRANSACTION;
@@ -20,6 +20,21 @@ SET time_zone = "+00:00";
 --
 -- Database: `phone_data`
 --
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `components`
+--
+
+CREATE TABLE `components` (
+  `component_id` int(10) UNSIGNED NOT NULL,
+  `model_id` int(10) UNSIGNED NOT NULL,
+  `component` varchar(60) NOT NULL,
+  `description` text DEFAULT NULL,
+  `replacable` tinyint(1) NOT NULL,
+  `cost` decimal(10,0) DEFAULT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 -- --------------------------------------------------------
 
@@ -48,6 +63,22 @@ CREATE TABLE `countries` (
 -- --------------------------------------------------------
 
 --
+-- Table structure for table `phone_listing`
+--
+
+CREATE TABLE `phone_listing` (
+  `listing_id` int(10) UNSIGNED NOT NULL,
+  `model_id` int(10) UNSIGNED NOT NULL,
+  `grade_id` tinyint(3) UNSIGNED NOT NULL,
+  `Price` decimal(10,2) NOT NULL,
+  `colour` varchar(30) NOT NULL,
+  `stock` int(10) UNSIGNED NOT NULL DEFAULT 0,
+  `storageGB` smallint(5) UNSIGNED NOT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- --------------------------------------------------------
+
+--
 -- Table structure for table `phone_model`
 --
 
@@ -62,9 +93,31 @@ CREATE TABLE `phone_model` (
   `assembly_country` smallint(5) UNSIGNED NOT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `repair_information`
+--
+
+CREATE TABLE `repair_information` (
+  `repair_id` int(10) UNSIGNED NOT NULL,
+  `model_id` int(10) UNSIGNED NOT NULL,
+  `Duration` smallint(5) UNSIGNED NOT NULL,
+  `repair_type` varchar(60) NOT NULL,
+  `decription` text NOT NULL,
+  `cost` decimal(8,2) NOT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
 --
 -- Indexes for dumped tables
 --
+
+--
+-- Indexes for table `components`
+--
+ALTER TABLE `components`
+  ADD PRIMARY KEY (`component_id`),
+  ADD KEY `component` (`model_id`);
 
 --
 -- Indexes for table `condition_grades`
@@ -79,6 +132,14 @@ ALTER TABLE `countries`
   ADD PRIMARY KEY (`country_id`);
 
 --
+-- Indexes for table `phone_listing`
+--
+ALTER TABLE `phone_listing`
+  ADD PRIMARY KEY (`listing_id`),
+  ADD KEY `idx_listing_model` (`model_id`),
+  ADD KEY `idx_listing_grade` (`grade_id`);
+
+--
 -- Indexes for table `phone_model`
 --
 ALTER TABLE `phone_model`
@@ -86,8 +147,21 @@ ALTER TABLE `phone_model`
   ADD KEY `assembly_country` (`assembly_country`);
 
 --
+-- Indexes for table `repair_information`
+--
+ALTER TABLE `repair_information`
+  ADD PRIMARY KEY (`repair_id`),
+  ADD KEY `idx_repair_model` (`model_id`);
+
+--
 -- AUTO_INCREMENT for dumped tables
 --
+
+--
+-- AUTO_INCREMENT for table `components`
+--
+ALTER TABLE `components`
+  MODIFY `component_id` int(10) UNSIGNED NOT NULL AUTO_INCREMENT;
 
 --
 -- AUTO_INCREMENT for table `countries`
@@ -96,20 +170,51 @@ ALTER TABLE `countries`
   MODIFY `country_id` smallint(5) UNSIGNED NOT NULL AUTO_INCREMENT;
 
 --
+-- AUTO_INCREMENT for table `phone_listing`
+--
+ALTER TABLE `phone_listing`
+  MODIFY `listing_id` int(10) UNSIGNED NOT NULL AUTO_INCREMENT;
+
+--
 -- AUTO_INCREMENT for table `phone_model`
 --
 ALTER TABLE `phone_model`
   MODIFY `model_id` int(10) UNSIGNED NOT NULL AUTO_INCREMENT;
 
 --
+-- AUTO_INCREMENT for table `repair_information`
+--
+ALTER TABLE `repair_information`
+  MODIFY `repair_id` int(10) UNSIGNED NOT NULL AUTO_INCREMENT;
+
+--
 -- Constraints for dumped tables
 --
+
+--
+-- Constraints for table `components`
+--
+ALTER TABLE `components`
+  ADD CONSTRAINT `components_ibfk_1` FOREIGN KEY (`model_id`) REFERENCES `phone_model` (`model_id`);
+
+--
+-- Constraints for table `phone_listing`
+--
+ALTER TABLE `phone_listing`
+  ADD CONSTRAINT `phone_listing_ibfk_1` FOREIGN KEY (`model_id`) REFERENCES `phone_model` (`model_id`),
+  ADD CONSTRAINT `phone_listing_ibfk_2` FOREIGN KEY (`grade_id`) REFERENCES `condition_grades` (`grade_id`);
 
 --
 -- Constraints for table `phone_model`
 --
 ALTER TABLE `phone_model`
   ADD CONSTRAINT `phone_model_ibfk_1` FOREIGN KEY (`assembly_country`) REFERENCES `countries` (`country_id`);
+
+--
+-- Constraints for table `repair_information`
+--
+ALTER TABLE `repair_information`
+  ADD CONSTRAINT `repair_information_ibfk_1` FOREIGN KEY (`model_id`) REFERENCES `phone_model` (`model_id`);
 COMMIT;
 
 /*!40101 SET CHARACTER_SET_CLIENT=@OLD_CHARACTER_SET_CLIENT */;
