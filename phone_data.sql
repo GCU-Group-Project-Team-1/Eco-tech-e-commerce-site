@@ -3,7 +3,7 @@
 -- https://www.phpmyadmin.net/
 --
 -- Host: localhost
--- Generation Time: Oct 17, 2026 at 06:04 AM
+-- Generation Time: Oct 17, 2026 at 09:07 PM
 -- Server version: 10.4.32-MariaDB
 -- PHP Version: 8.2.12
 
@@ -61,6 +61,27 @@ CREATE TABLE `countries` (
   `name` varchar(80) NOT NULL,
   `dist_to_uk` int(10) UNSIGNED NOT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `listing_scores`
+--
+
+CREATE TABLE `listing_scores` (
+  `listing_id` int(10) UNSIGNED NOT NULL,
+  `battery_pts` decimal(4,1) NOT NULL DEFAULT 0.0,
+  `condition_pts` decimal(4,1) NOT NULL DEFAULT 0.0,
+  `software_pts` decimal(4,1) NOT NULL DEFAULT 0.0,
+  `repair_recycle_pts` decimal(4,1) NOT NULL DEFAULT 0.0,
+  `supply_mileage_pts` decimal(4,1) NOT NULL DEFAULT 0.0,
+  `verification_pts` decimal(4,1) NOT NULL DEFAULT 0.0,
+  `packaging_pts` decimal(4,1) NOT NULL DEFAULT 0.0,
+  `score_cap` tinyint(3) UNSIGNED NOT NULL DEFAULT 100,
+  `total_pts` tinyint(3) UNSIGNED GENERATED ALWAYS AS (round(least(`battery_pts` + `condition_pts` + `software_pts` + `repair_recycle_pts` + `supply_mileage_pts` + `verification_pts` + `packaging_pts`,`score_cap`),0)) STORED,
+  `config_version` varchar(10) NOT NULL DEFAULT 'v1',
+  `scored_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp()
+) ENGINE=InnoDB DEFAULT CHARSET=latin1 COLLATE=latin1_swedish_ci;
 
 -- --------------------------------------------------------
 
@@ -166,6 +187,13 @@ ALTER TABLE `countries`
   ADD PRIMARY KEY (`country_id`);
 
 --
+-- Indexes for table `listing_scores`
+--
+ALTER TABLE `listing_scores`
+  ADD PRIMARY KEY (`listing_id`),
+  ADD KEY `idx_score_total` (`total_pts`);
+
+--
 -- Indexes for table `phone_listing`
 --
 ALTER TABLE `phone_listing`
@@ -249,6 +277,12 @@ ALTER TABLE `users`
 ALTER TABLE `components`
   ADD CONSTRAINT `components_ibfk_1` FOREIGN KEY (`model_id`) REFERENCES `phone_model` (`model_id`),
   ADD CONSTRAINT `fk_components_country` FOREIGN KEY (`country_id`) REFERENCES `countries` (`country_id`);
+
+--
+-- Constraints for table `listing_scores`
+--
+ALTER TABLE `listing_scores`
+  ADD CONSTRAINT `fk_scores_listing` FOREIGN KEY (`listing_id`) REFERENCES `phone_listing` (`listing_id`) ON DELETE CASCADE;
 
 --
 -- Constraints for table `phone_listing`
