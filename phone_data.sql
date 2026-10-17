@@ -3,7 +3,7 @@
 -- https://www.phpmyadmin.net/
 --
 -- Host: localhost
--- Generation Time: Oct 17, 2026 at 03:58 AM
+-- Generation Time: Oct 17, 2026 at 05:03 AM
 -- Server version: 10.4.32-MariaDB
 -- PHP Version: 8.2.12
 
@@ -32,8 +32,9 @@ CREATE TABLE `components` (
   `model_id` int(10) UNSIGNED NOT NULL,
   `component` varchar(60) NOT NULL,
   `description` text DEFAULT NULL,
-  `replacable` tinyint(1) NOT NULL,
-  `cost` decimal(10,0) DEFAULT NULL
+  `country_id` smallint(5) UNSIGNED DEFAULT NULL,
+  `replaceable` tinyint(1) NOT NULL,
+  `cost` decimal(10,2) DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 -- --------------------------------------------------------
@@ -45,7 +46,8 @@ CREATE TABLE `components` (
 CREATE TABLE `condition_grades` (
   `grade_id` tinyint(3) UNSIGNED NOT NULL,
   `name` varchar(30) NOT NULL,
-  `points` decimal(4,1) NOT NULL
+  `points` decimal(4,1) NOT NULL,
+  `triggers_cap` tinyint(1) NOT NULL DEFAULT 0
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 -- --------------------------------------------------------
@@ -70,10 +72,9 @@ CREATE TABLE `phone_listing` (
   `listing_id` int(10) UNSIGNED NOT NULL,
   `model_id` int(10) UNSIGNED NOT NULL,
   `grade_id` tinyint(3) UNSIGNED NOT NULL,
-  `Price` decimal(10,2) NOT NULL,
+  `price` decimal(10,2) NOT NULL,
   `colour` varchar(30) NOT NULL,
-  `stock` int(10) UNSIGNED NOT NULL DEFAULT 0,
-  `storageGB` smallint(5) UNSIGNED NOT NULL
+  `storage_gb` smallint(5) UNSIGNED NOT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 -- --------------------------------------------------------
@@ -102,9 +103,9 @@ CREATE TABLE `phone_model` (
 CREATE TABLE `repair_information` (
   `repair_id` int(10) UNSIGNED NOT NULL,
   `model_id` int(10) UNSIGNED NOT NULL,
-  `Duration` smallint(5) UNSIGNED NOT NULL,
+  `duration` smallint(5) UNSIGNED NOT NULL,
   `repair_type` varchar(60) NOT NULL,
-  `decription` text NOT NULL,
+  `description` text NOT NULL,
   `cost` decimal(8,2) NOT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
@@ -130,7 +131,8 @@ CREATE TABLE `users` (
 --
 ALTER TABLE `components`
   ADD PRIMARY KEY (`component_id`),
-  ADD KEY `component` (`model_id`);
+  ADD KEY `component` (`model_id`),
+  ADD KEY `fk_components_country` (`country_id`);
 
 --
 -- Indexes for table `condition_grades`
@@ -221,7 +223,8 @@ ALTER TABLE `users`
 -- Constraints for table `components`
 --
 ALTER TABLE `components`
-  ADD CONSTRAINT `components_ibfk_1` FOREIGN KEY (`model_id`) REFERENCES `phone_model` (`model_id`);
+  ADD CONSTRAINT `components_ibfk_1` FOREIGN KEY (`model_id`) REFERENCES `phone_model` (`model_id`),
+  ADD CONSTRAINT `fk_components_country` FOREIGN KEY (`country_id`) REFERENCES `countries` (`country_id`);
 
 --
 -- Constraints for table `phone_listing`
