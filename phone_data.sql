@@ -3,7 +3,7 @@
 -- https://www.phpmyadmin.net/
 --
 -- Host: localhost
--- Generation Time: Oct 17, 2026 at 05:16 AM
+-- Generation Time: Oct 17, 2026 at 06:04 AM
 -- Server version: 10.4.32-MariaDB
 -- PHP Version: 8.2.12
 
@@ -70,12 +70,28 @@ CREATE TABLE `countries` (
 
 CREATE TABLE `phone_listing` (
   `listing_id` int(10) UNSIGNED NOT NULL,
+  `seller_id` int(10) UNSIGNED NOT NULL,
   `model_id` int(10) UNSIGNED NOT NULL,
   `grade_id` tinyint(3) UNSIGNED NOT NULL,
   `price` decimal(10,2) NOT NULL,
   `colour` varchar(30) NOT NULL,
-  `storage_gb` smallint(5) UNSIGNED NOT NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+  `storage_gb` smallint(5) UNSIGNED NOT NULL,
+  `imei` char(15) DEFAULT NULL,
+  `battery_health_pct` tinyint(3) UNSIGNED NOT NULL,
+  `imei_check_passed` tinyint(1) NOT NULL DEFAULT 0,
+  `account_lock_removed` tinyint(1) NOT NULL DEFAULT 0,
+  `factory_reset` tinyint(1) NOT NULL DEFAULT 0,
+  `has_original_box` tinyint(1) NOT NULL DEFAULT 0,
+  `has_charger` tinyint(1) NOT NULL DEFAULT 0,
+  `plastic_free_packaging` tinyint(1) NOT NULL DEFAULT 0,
+  `listing_type` enum('fixed','auction') NOT NULL DEFAULT 'fixed',
+  `start_price` decimal(10,2) DEFAULT NULL,
+  `end_date` datetime DEFAULT NULL,
+  `status` enum('draft','active','sold','withdrawn') NOT NULL DEFAULT 'draft',
+  `notes` text DEFAULT NULL,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp()
+) ;
 
 -- --------------------------------------------------------
 
@@ -154,8 +170,12 @@ ALTER TABLE `countries`
 --
 ALTER TABLE `phone_listing`
   ADD PRIMARY KEY (`listing_id`),
+  ADD UNIQUE KEY `uq_listing_imei` (`imei`),
   ADD KEY `idx_listing_model` (`model_id`),
-  ADD KEY `idx_listing_grade` (`grade_id`);
+  ADD KEY `idx_listing_grade` (`grade_id`),
+  ADD KEY `idx_listing_browse` (`status`,`model_id`),
+  ADD KEY `idx_listing_price` (`status`,`price`),
+  ADD KEY `fk_listing_seller` (`seller_id`);
 
 --
 -- Indexes for table `phone_model`
@@ -234,6 +254,7 @@ ALTER TABLE `components`
 -- Constraints for table `phone_listing`
 --
 ALTER TABLE `phone_listing`
+  ADD CONSTRAINT `fk_listing_seller` FOREIGN KEY (`seller_id`) REFERENCES `users` (`user_id`),
   ADD CONSTRAINT `phone_listing_ibfk_1` FOREIGN KEY (`model_id`) REFERENCES `phone_model` (`model_id`),
   ADD CONSTRAINT `phone_listing_ibfk_2` FOREIGN KEY (`grade_id`) REFERENCES `condition_grades` (`grade_id`);
 
