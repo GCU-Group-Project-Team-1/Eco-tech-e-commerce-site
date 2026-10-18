@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<title>Browse phones | Eco-Tech</title>
+	<link rel="stylesheet" href="style.css">
+</head>
+<body>
+	<header class="site-header">
+		<a class="brand" href="index.html"><span class="brand-mark" aria-hidden="true">E</span><span>Eco-Tech</span></a>
+		<nav class="main-nav" aria-label="Main navigation"><a href="index.html">Home</a><a class="active" href="browse.html">Browse phones</a><a href="sell.html">Sell a phone</a><a href="impact.html">Our impact</a></nav>
+		<div class="header-actions"><a class="login-link" href="login.html">Log in</a><a class="button button-small" href="signup.html">Join free</a></div>
+	</header>
+	<main>
+		<section class="page-hero"><div class="wrap"><p class="eyebrow">BUY BETTER, KEEP IT CIRCULAR</p><h1>Find a phone with<br><em>a little more life in it.</em></h1><p>Compare condition, sustainability and price across phones listed by people like you.</p></div></section>
+		<div class="content-wrap">
+			<form class="search-toolbar" action="#results" method="get"><div class="field"><label for="query">Search phones</label><input class="search-input" id="query" name="q" placeholder="Try iPhone 13 or Pixel"></div><div class="field"><label for="brand">Brand</label><select id="brand" name="brand"><option>All brands</option><option>Apple</option><option>Google</option><option>Samsung</option></select></div><div class="field"><label for="price">Max price</label><select id="price" name="price"><option>Any price</option><option>£200</option><option>£350</option><option>£500</option></select></div><button class="button" type="submit">Search</button></form>
+			<div class="browse-layout" id="results">
+				<aside class="filter-panel" aria-label="Filter listings"><h2>Refine results</h2><fieldset class="filter-group"><legend class="field-label">Condition score</legend><label><input type="checkbox" name="condition" value="excellent"> Excellent · 90+</label><label><input type="checkbox" name="condition" value="very-good"> Very good · 75+</label><label><input type="checkbox" name="condition" value="good"> Good · 60+</label></fieldset><fieldset class="filter-group"><legend class="field-label">Sustainability score</legend><label><input type="range" min="0" max="100" value="60" aria-label="Minimum sustainability score"></label><span class="muted">60 points and above</span></fieldset><fieldset class="filter-group"><legend class="field-label">Listing type</legend><label><input type="checkbox" name="type" value="buy-now" checked> Buy now</label><label><input type="checkbox" name="type" value="auction"> Open bids</label></fieldset><p class="form-note">Filters are a visual prototype.</p></aside>
+				<section class="browse-results" aria-labelledby="results-title">
+					<div class="result-heading">
+						<h2 id="results-title">Phones for a second life <span class="muted">(24)</span></h2>
+						<label class="muted" for="sort">Sort
+							<select id="sort" name="sort">
+								<option>Recommended</option>
+								<option>Price: low to high</option>
+								<option>Eco score: high to low</option>
+							</select>
+						</label>
+					</div>
+					<div class="phone-grid">
+						<article class="phone-card">
+							<a class="phone-image image-cream" href="product.html">
+								<img src="https://images.unsplash.com/photo-1598327105666-5b89351aff97?auto=format&fit=crop&w=750&q=80" alt="Graphite iPhone 13">
+							</a>
+							<div class="phone-card-body">
+								<div class="card-topline">
+									<span class="condition-tag">Very good · 86</span>
+									<span class="score-label">Eco <b>88</b></span>
+								</div>
+								<h3><a href="product.html">iPhone 13 · 128GB</a></h3>
+								<p class="phone-meta">Midnight · Unlocked</p>
+								<div class="card-bottom"><strong>£329</strong><span>Buy now</span></div>
+							</div>
+						</article>
+						<article class="phone-card">
+							<a class="phone-image image-sage" href="product.html">
+								<img src="https://images.unsplash.com/photo-1605236453806-6ff36851218e?auto=format&fit=crop&w=750&q=80" alt="Google Pixel 7">
+							</a>
+							<div class="phone-card-body">
+								<div class="card-topline">
+									<span class="condition-tag">Excellent · 93</span>
+									<span class="score-label">Eco <b>94</b></span>
+								</div>
+								<h3><a href="product.html">Google Pixel 7 · 128GB</a></h3>
+								<p class="phone-meta">Snow · Unlocked</p>
+								<div class="card-bottom"><strong>£245</strong><span>3 bids · 1d left</span></div>
+							</div>
+						</article>
+						<article class="phone-card">
+							<a class="phone-image image-blue" href="product.html">
+								<img src="https://images.unsplash.com/photo-1592750475338-74b7b21085ab?auto=format&fit=crop&w=750&q=80" alt="Blue iPhone 12">
+							</a>
+							<div class="phone-card-body">
+								<div class="card-topline">
+									<span class="condition-tag">Good · 74</span>
+									<span class="score-label">Eco <b>81</b></span>
+								</div>
+								<h3><a href="product.html">iPhone 12 · 64GB</a></h3>
+								<p class="phone-meta">Blue · Unlocked</p>
+								<div class="card-bottom"><strong>£198</strong><span>Buy now</span></div>
+							</div>
+						</article>
+						<article class="phone-card">
+							<a class="phone-image image-cream" href="product.html">
+								<img src="https://images.unsplash.com/photo-1603891128711-11b4b03bb138?auto=format&fit=crop&w=750&q=80" alt="Samsung Galaxy S22">
+							</a>
+							<div class="phone-card-body">
+								<div class="card-topline">
+									<span class="condition-tag">Excellent · 95</span>
+									<span class="score-label">Eco <b>90</b></span>
+								</div>
+								<h3><a href="product.html">Samsung Galaxy S22</a></h3>
+								<p class="phone-meta">Phantom Black · 128GB</p>
+								<div class="card-bottom"><strong>£276</strong><span>Buy now</span></div>
+							</div>
+						</article>
+				</section>
+			</div>
+		</div>
+	</main>
+	<footer class="site-footer"><a class="brand" href="index.html"><span class="brand-mark" aria-hidden="true">E</span><span>Eco-Tech</span></a><nav aria-label="Footer navigation"><a href="about.html">About</a><a href="impact.html">Sustainability</a><a href="help.html">Help & contact</a></nav><span>Better tech, kept in motion.</span></footer>
+</body>
+</html>
