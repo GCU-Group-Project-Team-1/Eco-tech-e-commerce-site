@@ -2,10 +2,10 @@
 -- version 5.2.1
 -- https://www.phpmyadmin.net/
 --
--- Host: 127.0.0.1
--- Generation Time: Oct 12, 2026 at 01:01 AM
+-- Host: localhost
+-- Generation Time: Oct 17, 2026 at 09:07 PM
 -- Server version: 10.4.32-MariaDB
--- PHP Version: 8.0.30
+-- PHP Version: 8.2.12
 
 SET SQL_MODE = "NO_AUTO_VALUE_ON_ZERO";
 START TRANSACTION;
@@ -32,8 +32,9 @@ CREATE TABLE `components` (
   `model_id` int(10) UNSIGNED NOT NULL,
   `component` varchar(60) NOT NULL,
   `description` text DEFAULT NULL,
-  `replacable` tinyint(1) NOT NULL,
-  `cost` decimal(10,0) DEFAULT NULL
+  `country_id` smallint(5) UNSIGNED DEFAULT NULL,
+  `replaceable` tinyint(1) NOT NULL,
+  `cost` decimal(10,2) DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 -- --------------------------------------------------------
@@ -45,7 +46,8 @@ CREATE TABLE `components` (
 CREATE TABLE `condition_grades` (
   `grade_id` tinyint(3) UNSIGNED NOT NULL,
   `name` varchar(30) NOT NULL,
-  `points` decimal(4,1) NOT NULL
+  `points` decimal(4,1) NOT NULL,
+  `triggers_cap` tinyint(1) NOT NULL DEFAULT 0
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 -- --------------------------------------------------------
@@ -63,18 +65,54 @@ CREATE TABLE `countries` (
 -- --------------------------------------------------------
 
 --
+-- Table structure for table `listing_scores`
+--
+
+CREATE TABLE `listing_scores` (
+  `listing_id` int(10) UNSIGNED NOT NULL,
+  `battery_pts` decimal(4,1) NOT NULL DEFAULT 0.0,
+  `condition_pts` decimal(4,1) NOT NULL DEFAULT 0.0,
+  `software_pts` decimal(4,1) NOT NULL DEFAULT 0.0,
+  `repair_recycle_pts` decimal(4,1) NOT NULL DEFAULT 0.0,
+  `supply_mileage_pts` decimal(4,1) NOT NULL DEFAULT 0.0,
+  `verification_pts` decimal(4,1) NOT NULL DEFAULT 0.0,
+  `packaging_pts` decimal(4,1) NOT NULL DEFAULT 0.0,
+  `score_cap` tinyint(3) UNSIGNED NOT NULL DEFAULT 100,
+  `total_pts` tinyint(3) UNSIGNED GENERATED ALWAYS AS (round(least(`battery_pts` + `condition_pts` + `software_pts` + `repair_recycle_pts` + `supply_mileage_pts` + `verification_pts` + `packaging_pts`,`score_cap`),0)) STORED,
+  `config_version` varchar(10) NOT NULL DEFAULT 'v1',
+  `scored_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp()
+) ENGINE=InnoDB DEFAULT CHARSET=latin1 COLLATE=latin1_swedish_ci;
+
+-- --------------------------------------------------------
+
+--
 -- Table structure for table `phone_listing`
 --
 
 CREATE TABLE `phone_listing` (
   `listing_id` int(10) UNSIGNED NOT NULL,
+  `seller_id` int(10) UNSIGNED NOT NULL,
   `model_id` int(10) UNSIGNED NOT NULL,
   `grade_id` tinyint(3) UNSIGNED NOT NULL,
-  `Price` decimal(10,2) NOT NULL,
+  `price` decimal(10,2) NOT NULL,
   `colour` varchar(30) NOT NULL,
-  `stock` int(10) UNSIGNED NOT NULL DEFAULT 0,
-  `storageGB` smallint(5) UNSIGNED NOT NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+  `storage_gb` smallint(5) UNSIGNED NOT NULL,
+  `imei` char(15) DEFAULT NULL,
+  `battery_health_pct` tinyint(3) UNSIGNED NOT NULL,
+  `imei_check_passed` tinyint(1) NOT NULL DEFAULT 0,
+  `account_lock_removed` tinyint(1) NOT NULL DEFAULT 0,
+  `factory_reset` tinyint(1) NOT NULL DEFAULT 0,
+  `has_original_box` tinyint(1) NOT NULL DEFAULT 0,
+  `has_charger` tinyint(1) NOT NULL DEFAULT 0,
+  `plastic_free_packaging` tinyint(1) NOT NULL DEFAULT 0,
+  `listing_type` enum('fixed','auction') NOT NULL DEFAULT 'fixed',
+  `start_price` decimal(10,2) DEFAULT NULL,
+  `end_date` datetime DEFAULT NULL,
+  `status` enum('draft','active','sold','withdrawn') NOT NULL DEFAULT 'draft',
+  `notes` text DEFAULT NULL,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp()
+) ;
 
 -- --------------------------------------------------------
 
@@ -102,11 +140,27 @@ CREATE TABLE `phone_model` (
 CREATE TABLE `repair_information` (
   `repair_id` int(10) UNSIGNED NOT NULL,
   `model_id` int(10) UNSIGNED NOT NULL,
-  `Duration` smallint(5) UNSIGNED NOT NULL,
+  `duration` smallint(5) UNSIGNED NOT NULL,
   `repair_type` varchar(60) NOT NULL,
-  `decription` text NOT NULL,
+  `description` text NOT NULL,
   `cost` decimal(8,2) NOT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `users`
+--
+
+CREATE TABLE `users` (
+  `user_id` int(10) UNSIGNED NOT NULL,
+  `email` varchar(255) NOT NULL,
+  `display_name` varchar(60) NOT NULL,
+  `password_hash` varchar(255) NOT NULL,
+  `account_type` enum('personal','business') NOT NULL DEFAULT 'personal',
+  `is_admin` tinyint(1) NOT NULL DEFAULT 0,
+  `joined_at` timestamp NOT NULL DEFAULT current_timestamp()
+) ENGINE=InnoDB DEFAULT CHARSET=latin1 COLLATE=latin1_swedish_ci;
 
 --
 -- Indexes for dumped tables
@@ -117,7 +171,8 @@ CREATE TABLE `repair_information` (
 --
 ALTER TABLE `components`
   ADD PRIMARY KEY (`component_id`),
-  ADD KEY `component` (`model_id`);
+  ADD KEY `component` (`model_id`),
+  ADD KEY `fk_components_country` (`country_id`);
 
 --
 -- Indexes for table `condition_grades`
@@ -132,12 +187,23 @@ ALTER TABLE `countries`
   ADD PRIMARY KEY (`country_id`);
 
 --
+-- Indexes for table `listing_scores`
+--
+ALTER TABLE `listing_scores`
+  ADD PRIMARY KEY (`listing_id`),
+  ADD KEY `idx_score_total` (`total_pts`);
+
+--
 -- Indexes for table `phone_listing`
 --
 ALTER TABLE `phone_listing`
   ADD PRIMARY KEY (`listing_id`),
+  ADD UNIQUE KEY `uq_listing_imei` (`imei`),
   ADD KEY `idx_listing_model` (`model_id`),
-  ADD KEY `idx_listing_grade` (`grade_id`);
+  ADD KEY `idx_listing_grade` (`grade_id`),
+  ADD KEY `idx_listing_browse` (`status`,`model_id`),
+  ADD KEY `idx_listing_price` (`status`,`price`),
+  ADD KEY `fk_listing_seller` (`seller_id`);
 
 --
 -- Indexes for table `phone_model`
@@ -152,6 +218,14 @@ ALTER TABLE `phone_model`
 ALTER TABLE `repair_information`
   ADD PRIMARY KEY (`repair_id`),
   ADD KEY `idx_repair_model` (`model_id`);
+
+--
+-- Indexes for table `users`
+--
+ALTER TABLE `users`
+  ADD PRIMARY KEY (`user_id`),
+  ADD UNIQUE KEY `email` (`email`),
+  ADD UNIQUE KEY `uq_users_email` (`email`);
 
 --
 -- AUTO_INCREMENT for dumped tables
@@ -188,6 +262,12 @@ ALTER TABLE `repair_information`
   MODIFY `repair_id` int(10) UNSIGNED NOT NULL AUTO_INCREMENT;
 
 --
+-- AUTO_INCREMENT for table `users`
+--
+ALTER TABLE `users`
+  MODIFY `user_id` int(10) UNSIGNED NOT NULL AUTO_INCREMENT;
+
+--
 -- Constraints for dumped tables
 --
 
@@ -195,12 +275,20 @@ ALTER TABLE `repair_information`
 -- Constraints for table `components`
 --
 ALTER TABLE `components`
-  ADD CONSTRAINT `components_ibfk_1` FOREIGN KEY (`model_id`) REFERENCES `phone_model` (`model_id`);
+  ADD CONSTRAINT `components_ibfk_1` FOREIGN KEY (`model_id`) REFERENCES `phone_model` (`model_id`),
+  ADD CONSTRAINT `fk_components_country` FOREIGN KEY (`country_id`) REFERENCES `countries` (`country_id`);
+
+--
+-- Constraints for table `listing_scores`
+--
+ALTER TABLE `listing_scores`
+  ADD CONSTRAINT `fk_scores_listing` FOREIGN KEY (`listing_id`) REFERENCES `phone_listing` (`listing_id`) ON DELETE CASCADE;
 
 --
 -- Constraints for table `phone_listing`
 --
 ALTER TABLE `phone_listing`
+  ADD CONSTRAINT `fk_listing_seller` FOREIGN KEY (`seller_id`) REFERENCES `users` (`user_id`),
   ADD CONSTRAINT `phone_listing_ibfk_1` FOREIGN KEY (`model_id`) REFERENCES `phone_model` (`model_id`),
   ADD CONSTRAINT `phone_listing_ibfk_2` FOREIGN KEY (`grade_id`) REFERENCES `condition_grades` (`grade_id`);
 
