@@ -16,7 +16,7 @@
 		<section class="page-hero"><div class="wrap"><p class="eyebrow">KEEP GOOD TECH IN MOTION</p><h1>Give your phone<br><em>a good next chapter.</em></h1><p>Tell its story, show its condition, and choose a price or let buyers bid.</p></div></section>
 		<div class="content-wrap">
 			<ol class="steps" aria-label="Listing steps"><li class="current">01&nbsp; Phone details</li><li>02&nbsp; Price & origin</li><li>03&nbsp; Review listing</li></ol>
-			<form class="form-panel" action="account.html" method="post" enctype="multipart/form-data"><h2>Phone details</h2><div class="form-grid">
+			<form id="listing-form" class="form-panel" action="account.html" method="post" enctype="multipart/form-data"><h2>Phone details</h2><div class="form-grid">
 				<div class="field"><label for="brand">Brand</label><select id="brand" name="brand" required><option value="">Choose brand</option><option>Apple</option><option>Google</option><option>Samsung</option><option>Other</option></select></div>
 				<div class="field"><label for="model">Model</label><input id="model" name="model" placeholder="e.g. iPhone 13" required></div>
 				<div class="field"><label for="storage">Storage</label><select id="storage" name="storage"><option>Choose storage</option><option>64GB</option><option>128GB</option><option>256GB</option><option>512GB</option></select></div>
@@ -33,5 +33,143 @@
 		</div>
 	</main>
 	<footer class="site-footer"><a class="brand" href="index.html"><span class="brand-mark" aria-hidden="true">E</span><span>Eco-Tech</span></a><nav aria-label="Footer navigation"><a href="about.html">About</a><a href="impact.html">Sustainability</a><a href="help.html">Help & contact</a></nav><span>Better tech, kept in motion.</span></footer>
+<script>
+(() => {
+	const STORAGE_KEY = "ecoTechListings";
+	const form = document.getElementById("listing-form");
+	const params = new URLSearchParams(window.location.search);
+	const editId = params.get("edit");
+
+	const fields = [
+		"brand",
+		"model",
+		"storage",
+		"colour",
+		"description",
+		"condition",
+		"battery",
+		"listing-type",
+		"price",
+		"assembly-country",
+		"component-origin"
+	];
+
+	function getListings() {
+		try {
+			const saved = JSON.parse(
+				localStorage.getItem(STORAGE_KEY) || "[]"
+			);
+			return Array.isArray(saved) ? saved : [];
+		} catch {
+			return [];
+		}
+	}
+
+	function getField(name) {
+		return form.elements.namedItem(name);
+	}
+
+	function getPhone(listing) {
+		return listing.phone || [
+			listing.brand,
+			listing.model,
+			listing.storage
+		].filter(Boolean).join(" ") || listing.title || listing.name || "";
+	}
+
+	function getValue(listing, name) {
+		const aliases = {
+			"listing-type": "listingType",
+			"assembly-country": "assemblyCountry",
+			"component-origin": "componentOrigin"
+		};
+
+		return listing[name] ?? listing[aliases[name]] ?? "";
+	}
+
+	let listings = getListings();
+	let editingIndex = -1;
+
+	if (editId !== null) {
+		editingIndex = listings.findIndex((listing, index) =>
+			String(listing.id ?? index) === editId
+		);
+
+		if (editingIndex !== -1) {
+			const listing = listings[editingIndex];
+
+			fields.forEach(name => {
+				const field = getField(name);
+				if (!field) return;
+
+				if (name === "brand") {
+					field.value = listing.brand || "";
+				} else if (name === "model") {
+					field.value = listing.model ||
+						getPhone(listing).replace(/^.*? · /, "");
+				} else if (name === "storage") {
+					field.value = listing.storage || "";
+				} else if (name === "price") {
+					field.value = listing.price ?? "";
+				} else {
+					field.value = getValue(listing, name);
+				}
+			});
+
+			form.querySelector("h2").textContent = "Edit phone listing";
+			form.querySelector('button[type="submit"]').innerHTML =
+				'Save changes <span aria-hidden="true">&rarr;</span>';
+		} else {
+			alert("That listing could not be found. You can create a new listing instead.");
+		}
+	}
+
+	form.addEventListener("submit", event => {
+		event.preventDefault();
+
+		const existing = editingIndex >= 0
+			? listings[editingIndex]
+			: null;
+
+		const data = {};
+
+		fields.forEach(name => {
+			const field = getField(name);
+			if (field) data[name] = field.value.trim();
+		});
+
+		const listing = {
+			...(existing || {}),
+			...data,
+			id: existing?.id ?? (
+				typeof crypto.randomUUID === "function"
+					? crypto.randomUUID()
+					: "listing-" + Date.now()
+			),
+			phone: [
+				data.brand,
+				data.model,
+				data.storage
+			].filter(Boolean).join(" · "),
+			status: existing?.status || "Draft",
+			views: existing?.views ?? null
+		};
+
+		if (existing) {
+			listings[editingIndex] = listing;
+		} else {
+			listings.push(listing);
+		}
+
+		try {
+			localStorage.setItem(STORAGE_KEY, JSON.stringify(listings));
+			window.location.href = "account.html#listings";
+		} catch (error) {
+			alert("The listing could not be saved. Please try again.");
+			console.error(error);
+		}
+	});
+})();
+</script>
 </body>
 </html>
