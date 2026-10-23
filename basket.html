@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<title>Your basket | Eco-Tech</title>
+	<link rel="stylesheet" href="style.css">
+	<script src="js/auth.js" defer></script>
+</head>
+<body>
+	<header class="site-header">
+		<a class="brand" href="index.html"><span class="brand-mark" aria-hidden="true">E</span><span>Eco-Tech</span></a>
+		<nav class="main-nav" aria-label="Main navigation"><a href="index.html">Home</a><a href="browse.html">Browse phones</a><a href="sell.html">Sell a phone</a><a href="impact.html">Our impact</a></nav>
+		<div class="header-actions"><a class="login-link" href="basket.html">Basket (<span class="basket-count">0</span>)</a><a class="login-link" href="login.html">Log in</a><a class="button button-small" href="signup.html">Join free</a></div>
+	</header>
+	<main>
+		<section class="page-hero"><div class="wrap"><p class="eyebrow">READY WHEN YOU ARE</p><h1>Your basket</h1><p>Check your phones and choose a delivery option before checkout.</p></div></section>
+		<div class="content-wrap">
+			<div id="empty-basket" class="hidden">
+				<h2>Your basket is empty</h2>
+				<p class="muted">Find a phone with a little more life in it.</p>
+				<a class="button" href="browse.html">Browse phones</a>
+			</div>
+			<div id="basket-content" class="account-grid">
+				<section style="flex:1.2">
+					<h2>Your phones</h2>
+					<div class="form-panel" id="basket-list"></div>
+					<p style="margin-top:18px"><a class="quiet-link" href="browse.html">Continue shopping</a></p>
+				</section>
+				<aside style="flex:.8">
+					<h2>Order summary</h2>
+					<div class="form-panel">
+						<div class="field">
+							<label for="delivery">Delivery option</label>
+							<select id="delivery" name="delivery"></select>
+						</div>
+						<div class="summary-row"><span>Subtotal</span><span id="subtotal"></span></div>
+						<div class="summary-row"><span>Buyer protection</span><span id="protection"></span></div>
+						<div class="summary-row"><span>Delivery</span><span id="delivery-cost"></span></div>
+						<div class="summary-row summary-total"><span>Total</span><span id="total"></span></div>
+						<a class="button" href="checkout.html" style="margin-top:16px;display:block">Go to checkout <span aria-hidden="true">&rarr;</span></a>
+					</div>
+				</aside>
+			</div>
+		</div>
+	</main>
+	<footer class="site-footer"><a class="brand" href="index.html"><span class="brand-mark" aria-hidden="true">E</span><span>Eco-Tech</span></a><nav aria-label="Footer navigation"><a href="about.html">About</a><a href="impact.html">Sustainability</a><a href="help.html">Help & contact</a></nav><span>Better tech, kept in motion.</span></footer>
+	<script src="js/phones.js"></script>
+	<script src="js/store.js"></script>
+	<script src="js/basket-page.js"></script>
+</body>
+</html>
