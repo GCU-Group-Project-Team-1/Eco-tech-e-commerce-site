@@ -3,7 +3,7 @@
 -- https://www.phpmyadmin.net/
 --
 -- Host: localhost
--- Generation Time: Oct 17, 2026 at 09:07 PM
+-- Generation Time: Oct 23, 2026 at 03:10 AM
 -- Server version: 10.4.32-MariaDB
 -- PHP Version: 8.2.12
 
@@ -18,7 +18,7 @@ SET time_zone = "+00:00";
 /*!40101 SET NAMES utf8mb4 */;
 
 --
--- Database: `phone_data`
+-- Database: `ecoo`
 --
 
 -- --------------------------------------------------------
@@ -46,8 +46,7 @@ CREATE TABLE `components` (
 CREATE TABLE `condition_grades` (
   `grade_id` tinyint(3) UNSIGNED NOT NULL,
   `name` varchar(30) NOT NULL,
-  `points` decimal(4,1) NOT NULL,
-  `triggers_cap` tinyint(1) NOT NULL DEFAULT 0
+  `points` decimal(4,1) NOT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 -- --------------------------------------------------------
@@ -70,16 +69,8 @@ CREATE TABLE `countries` (
 
 CREATE TABLE `listing_scores` (
   `listing_id` int(10) UNSIGNED NOT NULL,
-  `battery_pts` decimal(4,1) NOT NULL DEFAULT 0.0,
-  `condition_pts` decimal(4,1) NOT NULL DEFAULT 0.0,
-  `software_pts` decimal(4,1) NOT NULL DEFAULT 0.0,
-  `repair_recycle_pts` decimal(4,1) NOT NULL DEFAULT 0.0,
-  `supply_mileage_pts` decimal(4,1) NOT NULL DEFAULT 0.0,
-  `verification_pts` decimal(4,1) NOT NULL DEFAULT 0.0,
-  `packaging_pts` decimal(4,1) NOT NULL DEFAULT 0.0,
-  `score_cap` tinyint(3) UNSIGNED NOT NULL DEFAULT 100,
-  `total_pts` tinyint(3) UNSIGNED GENERATED ALWAYS AS (round(least(`battery_pts` + `condition_pts` + `software_pts` + `repair_recycle_pts` + `supply_mileage_pts` + `verification_pts` + `packaging_pts`,`score_cap`),0)) STORED,
-  `config_version` varchar(10) NOT NULL DEFAULT 'v1',
+  `distance_km` int(10) UNSIGNED NOT NULL COMMENT 'assembly country to UK, copied from countries.dist_to_uk by the triggers',
+  `total_pts` tinyint(3) UNSIGNED GENERATED ALWAYS AS (greatest(0,round(100 * (1 - `distance_km` / 20000),0))) STORED,
   `scored_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp()
 ) ENGINE=InnoDB DEFAULT CHARSET=latin1 COLLATE=latin1_swedish_ci;
 
@@ -105,14 +96,23 @@ CREATE TABLE `phone_listing` (
   `has_original_box` tinyint(1) NOT NULL DEFAULT 0,
   `has_charger` tinyint(1) NOT NULL DEFAULT 0,
   `plastic_free_packaging` tinyint(1) NOT NULL DEFAULT 0,
-  `listing_type` enum('fixed','auction') NOT NULL DEFAULT 'fixed',
-  `start_price` decimal(10,2) DEFAULT NULL,
-  `end_date` datetime DEFAULT NULL,
   `status` enum('draft','active','sold','withdrawn') NOT NULL DEFAULT 'draft',
-  `notes` text DEFAULT NULL,
+  `notes` mediumtext DEFAULT NULL,
   `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
   `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp()
 ) ;
+
+--
+-- Triggers `phone_listing`
+--
+DELIMITER $$
+CREATE TRIGGER `trg_listing_score_insert` AFTER INSERT ON `phone_listing` FOR EACH ROW INSERT INTO `listing_scores` (`listing_id`, `distance_km`)
+  SELECT NEW.`listing_id`, c.`dist_to_uk`
+  FROM `phone_model` m
+  JOIN `countries` c ON c.`country_id` = m.`assembly_country`
+  WHERE m.`model_id` = NEW.`model_id`
+$$
+DELIMITER ;
 
 -- --------------------------------------------------------
 
@@ -224,8 +224,7 @@ ALTER TABLE `repair_information`
 --
 ALTER TABLE `users`
   ADD PRIMARY KEY (`user_id`),
-  ADD UNIQUE KEY `email` (`email`),
-  ADD UNIQUE KEY `uq_users_email` (`email`);
+  ADD UNIQUE KEY `email` (`email`);
 
 --
 -- AUTO_INCREMENT for dumped tables
