@@ -1,7 +1,3 @@
-// Front-end data layer. It uses localStorage for now.
-// When the Java backend is ready, replace the inside of each function with a fetch()
-// call to the endpoint named in the comment above it. The pages don't need to change.
-
 const KEYS = {
   account: "ecotech-account",
   listings: "ecotech-listings",
