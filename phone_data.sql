@@ -3,7 +3,7 @@
 -- https://www.phpmyadmin.net/
 --
 -- Host: localhost
--- Generation Time: Oct 22, 2026 at 11:20 PM
+-- Generation Time: Oct 23, 2026 at 03:10 AM
 -- Server version: 10.4.32-MariaDB
 -- PHP Version: 8.2.12
 
@@ -97,7 +97,7 @@ CREATE TABLE `phone_listing` (
   `has_charger` tinyint(1) NOT NULL DEFAULT 0,
   `plastic_free_packaging` tinyint(1) NOT NULL DEFAULT 0,
   `status` enum('draft','active','sold','withdrawn') NOT NULL DEFAULT 'draft',
-  `notes` text DEFAULT NULL,
+  `notes` mediumtext DEFAULT NULL,
   `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
   `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp()
 ) ;
@@ -224,8 +224,7 @@ ALTER TABLE `repair_information`
 --
 ALTER TABLE `users`
   ADD PRIMARY KEY (`user_id`),
-  ADD UNIQUE KEY `email` (`email`),
-  ADD UNIQUE KEY `uq_users_email` (`email`);
+  ADD UNIQUE KEY `email` (`email`);
 
 --
 -- AUTO_INCREMENT for dumped tables
