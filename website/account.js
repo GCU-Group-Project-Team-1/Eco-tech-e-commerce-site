@@ -109,7 +109,6 @@ async function renderListings() {
 
   body.querySelectorAll(".remove").forEach(function (btn) {
     btn.addEventListener("click", async function () {
-      if (!window.confirm("Remove this listing? This cannot be undone.")) return;
       await deleteListing(btn.dataset.id);
       say("Listing removed.", "success");
       renderListings();
