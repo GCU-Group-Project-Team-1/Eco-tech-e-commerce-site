@@ -5,13 +5,13 @@
 	<meta charset="utf-8">
 	<meta name="viewport" content="width=device-width, initial-scale=1">
 	<title>Browse phones | Eco-Tech</title>
-	<link rel="stylesheet" th:href="@{/css/style.css}" href="/css/style.css">
+	<link rel="stylesheet" href="../static/css/style.css" th:href="@{/css/style.css}">
 </head>
 <body>
 	<header class="site-header">
-		<a class="brand" th:href="@{/}" href="index.html"><span class="brand-mark" aria-hidden="true">E</span><span>Eco-Tech</span></a>
-		<nav class="main-nav" aria-label="Main navigation"><a th:href="@{/}" href="index.html">Home</a><a class="active" th:href="@{/listings}" href="browse.html">Browse phones</a><a th:href="@{/listings/new}" href="sell.html">Sell a phone</a><a th:href="@{/impact}" href="impact.html">Our impact</a></nav>
-		<div class="header-actions"><a class="login-link" th:href="@{/login}" href="login.html">Log in</a><a class="button button-small" th:href="@{/signup}" href="signup.html">Join free</a></div>
+		<a class="brand" th:href="@{/}" href="/"><span class="brand-mark" aria-hidden="true">E</span><span>Eco-Tech</span></a>
+		<nav class="main-nav" aria-label="Main navigation"><a th:href="@{/}" href="/">Home</a><a class="active" th:href="@{/listings}" href="/listings">Browse phones</a><a th:href="@{/listings/new}" href="/listings/new">Sell a phone</a><a th:href="@{/impact}" href="/impact">Our impact</a></nav>
+		<div class="header-actions"><a class="login-link" th:href="@{/login}" href="/login">Log in</a><a class="button button-small" th:href="@{/signup}" href="/signup">Join free</a></div>
 	</header>
 	<main>
 		<section class="page-hero"><div class="wrap"><p class="eyebrow">BUY BETTER, KEEP IT CIRCULAR</p><h1>Find a phone with<br><em>a little more life in it.</em></h1><p>Compare condition, sustainability and price across phones listed by people like you.</p></div></section>
@@ -59,7 +59,7 @@
 
 						<!-- CHANGED: ONE card, repeated for every listing. The other three hardcoded cards are deleted. -->
 						<article class="phone-card" th:each="listing : ${listings}">
-							<a class="phone-image image-cream" th:href="@{/listings/{id}(id=${listing.id})}" href="product.html">
+							<a class="phone-image image-cream" th:href="@{/listings/{id}(id=${listing.id})}" href="/listings">
 								<!-- No image column in the database yet, so every card uses the same placeholder photo -->
 								<img th:alt="${listing.model.modelName}"
 								     src="https://images.unsplash.com/photo-1598327105666-5b89351aff97?auto=format&fit=crop&w=750&q=80" alt="Phone">
@@ -69,7 +69,7 @@
 									<span class="condition-tag" th:text="${listing.grade.name} + ' · ' + ${#numbers.formatDecimal(listing.grade.points, 1, 0)}">Very good · 86</span>
 									<span class="score-label">Eco <b th:text="${listing.score != null} ? ${listing.score.totalPts} : '–'">88</b></span>
 								</div>
-								<h3><a th:href="@{/listings/{id}(id=${listing.id})}" href="product.html" th:text="${listing.model.brand} + ' ' + ${listing.model.modelName} + ' · ' + ${listing.storageGb} + 'GB'">iPhone 13 · 128GB</a></h3>
+								<h3><a th:href="@{/listings/{id}(id=${listing.id})}" href="/listings" th:text="${listing.model.brand} + ' ' + ${listing.model.modelName} + ' · ' + ${listing.storageGb} + 'GB'">iPhone 13 · 128GB</a></h3>
 								<p class="phone-meta" th:text="${listing.colour} + ' · Unlocked'">Midnight · Unlocked</p>
 								<div class="card-bottom"><strong th:text="'£' + ${listing.price}">£329</strong><span>Buy now</span></div>
 							</div>
@@ -83,6 +83,6 @@
 			</div>
 		</div>
 	</main>
-	<footer class="site-footer"><a class="brand" th:href="@{/}" href="index.html"><span class="brand-mark" aria-hidden="true">E</span><span>Eco-Tech</span></a><nav aria-label="Footer navigation"><a th:href="@{/about}" href="about.html">About</a><a th:href="@{/impact}" href="impact.html">Sustainability</a><a th:href="@{/help}" href="help.html">Help &amp; contact</a></nav><span>Better tech, kept in motion.</span></footer>
+	<footer class="site-footer"><a class="brand" th:href="@{/}" href="/"><span class="brand-mark" aria-hidden="true">E</span><span>Eco-Tech</span></a><nav aria-label="Footer navigation"><a th:href="@{/about}" href="/about">About</a><a th:href="@{/impact}" href="/impact">Sustainability</a><a th:href="@{/help}" href="/help">Help &amp; contact</a></nav><span>Better tech, kept in motion.</span></footer>
 </body>
 </html>
