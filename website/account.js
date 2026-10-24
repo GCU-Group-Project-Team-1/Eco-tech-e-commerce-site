@@ -66,6 +66,12 @@ form.addEventListener("submit", async function (event) {
 
   try {
     account = await updateAccount({ name: name, email: email });
+    try {
+      const signedIn = JSON.parse(localStorage.getItem("ecotech-signed-in-user")) || {};
+      signedIn.name = account.name;
+      signedIn.email = account.email;
+      localStorage.setItem("ecotech-signed-in-user", JSON.stringify(signedIn));
+    } catch (e) {}
     renderDetails();
     form.classList.add("hidden");
     view.classList.remove("hidden");
