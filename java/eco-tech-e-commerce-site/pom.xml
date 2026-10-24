@@ -37,6 +37,12 @@
             <scope>runtime</scope>
         </dependency>
 
+        <!-- just for BCrypt password hashing, not the full security setup -->
+        <dependency>
+            <groupId>org.springframework.security</groupId>
+            <artifactId>spring-security-crypto</artifactId>
+        </dependency>
+
         <!--
           Removed because DBManager replaces them:
             spring-boot-starter-data-jpa, lombok, h2, h2console
