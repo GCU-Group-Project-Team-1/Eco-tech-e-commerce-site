@@ -1,17 +1,14 @@
 package com.eco_tech.eco_tech_e_commerce_site.controller;
 
+import com.eco_tech.eco_tech_e_commerce_site.model.Listing;
 import com.eco_tech.eco_tech_e_commerce_site.service.ListingService;
+import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
 
 import java.math.BigDecimal;
 
-/**
- * Pages and forms for listings. Controllers only take the request and pick the page;
- * the logic is in ListingService.
- * "testuser" is a temporary stand-in until login exists.
- */
 @Controller
 @RequestMapping("/listings")
 public class ListingController {
@@ -22,7 +19,7 @@ public class ListingController {
         this.listingService = listingService;
     }
 
-    /** GET /listings  or  /listings?keyword=iphone&brand=Apple&maxPrice=300 */
+    // /listings or /listings?keyword=pixel&brand=Google&maxPrice=300
     @GetMapping
     public String showListings(@RequestParam(required = false) String keyword,
                                @RequestParam(required = false) String brand,
@@ -30,42 +27,67 @@ public class ListingController {
                                Model model) {
 
         model.addAttribute("listings", listingService.search(keyword, brand, maxPrice));
-        return "browse";                    // templates/browse.html
+        return "browse";
     }
 
-    /** GET /listings/5 */
     @GetMapping("/{id}")
-    public String showListing(@PathVariable Integer id, Model model) {
+    public String showListing(@PathVariable Integer id, HttpServletRequest request, Model model) {
+        Listing listing;
+        try {
+            listing = listingService.getById(id);
+        } catch (IllegalArgumentException e) {
+            return "redirect:/listings";
+        }
 
-        model.addAttribute("listing", listingService.getById(id));
-        return "product";                   // templates/product.html
+        Integer userId = SessionUser.id(request);
+        boolean mine = userId != null && userId.equals(listing.getSeller().getId());
+        boolean forSale = listing.getStatus() == Listing.Status.active;
+
+        String notice = null;
+        if (mine) notice = "This is your listing.";
+        else if (listing.getStatus() == Listing.Status.sold) notice = "This phone has been sold.";
+        else if (!forSale) notice = "This phone isn't for sale right now.";
+
+        model.addAttribute("listing", listing);
+        model.addAttribute("canBuy", forSale && !mine);
+        model.addAttribute("notice", notice);
+        return "product";
     }
 
-    /** GET /listings/new  (the empty sell form) */
     @GetMapping("/new")
-    public String showCreateForm() {
-        return "sell";                      // templates/sell.html
+    public String sellForm(HttpServletRequest request, Model model) {
+        if (SessionUser.id(request) == null) return "redirect:/login";
+
+        addFormLists(model);
+        return "sell";
     }
 
-    /** POST /listings  (sell form submitted) */
     @PostMapping
-    public String createListing(@RequestParam String brand,
-                                @RequestParam String model,
-                                @RequestParam(required = false) String storage,
-                                @RequestParam(required = false) String colour,
-                                @RequestParam String condition,
-                                @RequestParam(required = false) Integer battery,
-                                @RequestParam BigDecimal price) {
+    public String createListing(@RequestParam Integer modelId,
+                                @RequestParam Integer gradeId,
+                                @RequestParam Integer storageGb,
+                                @RequestParam String colour,
+                                @RequestParam Integer battery,
+                                @RequestParam BigDecimal price,
+                                @RequestParam(required = false) String notes,
+                                HttpServletRequest request,
+                                Model model) {
 
-        Integer id = listingService.create(brand, model, storage, colour, condition, battery, price, "testuser");
-        return "redirect:/listings/" + id;
+        Integer userId = SessionUser.id(request);
+        if (userId == null) return "redirect:/login";
+
+        try {
+            Integer id = listingService.create(userId, modelId, gradeId, storageGb, colour, battery, price, notes);
+            return "redirect:/listings/" + id;
+        } catch (IllegalArgumentException e) {
+            model.addAttribute("error", e.getMessage());
+            addFormLists(model);
+            return "sell";
+        }
     }
 
-    /** POST /listings/5/bid */
-    @PostMapping("/{id}/bid")
-    public String placeBid(@PathVariable Integer id, @RequestParam BigDecimal amount) {
-
-        listingService.placeBid(id, amount, "testuser");
-        return "redirect:/listings/" + id;
+    private void addFormLists(Model model) {
+        model.addAttribute("models", listingService.allModels());
+        model.addAttribute("grades", listingService.allGrades());
     }
 }
