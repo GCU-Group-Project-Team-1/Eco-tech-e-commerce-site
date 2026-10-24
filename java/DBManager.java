@@ -15,10 +15,13 @@ import java.util.Set;
 
 public final class DBManager {
 
-    private static final String URL =
-            "jdbc:mariadb://localhost:3306/phone_data";
-    private static final String USER = "root";
-    private static final String PASSWORD = "";
+    // Override these with environment variables if your MariaDB setup differs.
+    private static final String URL = System.getenv().getOrDefault(
+            "ECOTECH_DB_URL", "jdbc:mariadb://localhost:3306/phone_data");
+    private static final String USER = System.getenv().getOrDefault(
+            "ECOTECH_DB_USER", "root");
+    private static final String PASSWORD = System.getenv().getOrDefault(
+            "ECOTECH_DB_PASSWORD", "");
 
     private DBManager() {
     }
