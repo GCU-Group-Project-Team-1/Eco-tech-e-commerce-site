@@ -5,7 +5,7 @@ import java.time.LocalDateTime;
 
 public class Listing {
 
-    // Lower-case constants on purpose: they must match the database enum values exactly.
+    // lowercase so they match the values in the db
     public enum Status { draft, active, sold, withdrawn }
 
     private Integer id;
@@ -46,8 +46,7 @@ public class Listing {
 
     private LocalDateTime updatedAt;
 
-    
-            
+    // filled in from listing_scores
     private ListingScore score;
 
     public Integer getId() { return id; }

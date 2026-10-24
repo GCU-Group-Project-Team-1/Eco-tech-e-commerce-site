@@ -4,7 +4,7 @@ import java.time.LocalDateTime;
 
 public class User {
 
-    // Lower-case constants on purpose: they must match the database enum values exactly.
+    // lowercase so they match the values in the db
     public enum AccountType { personal, business }
 
     private Integer id;
