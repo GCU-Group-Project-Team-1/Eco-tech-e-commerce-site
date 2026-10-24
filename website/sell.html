@@ -18,157 +18,145 @@
 			<ol class="steps" aria-label="Listing steps"><li class="current">01&nbsp; Phone details</li><li>02&nbsp; Price & origin</li><li>03&nbsp; Review listing</li></ol>
 			<form id="listing-form" class="form-panel" action="account.html" method="post" enctype="multipart/form-data"><h2>Phone details</h2><div class="form-grid">
 				<div class="field"><label for="brand">Brand</label><select id="brand" name="brand" required><option value="">Choose brand</option><option>Apple</option><option>Google</option><option>Samsung</option><option>Other</option></select></div>
-				<div class="field"><label for="model">Model</label><input id="model" name="model" placeholder="e.g. iPhone 13" required></div>
-				<div class="field"><label for="storage">Storage</label><select id="storage" name="storage"><option>Choose storage</option><option>64GB</option><option>128GB</option><option>256GB</option><option>512GB</option></select></div>
+				<div class="field"><label for="model">Model</label><input id="model" name="model" list="phone-model-options" placeholder="e.g. iPhone 13" required><datalist id="phone-model-options"></datalist></div>
+				<div class="field"><label for="storage">Storage</label><select id="storage" name="storage"><option value="">Choose storage</option><option>64GB</option><option>128GB</option><option>256GB</option><option>512GB</option></select></div>
 				<div class="field"><label for="colour">Colour</label><input id="colour" name="colour" placeholder="e.g. Midnight"></div>
 				<div class="field field-full"><label for="photos">Phone photos</label><input id="photos" name="photos" type="file" accept="image/*" multiple><span class="form-note">Add clear photos of the screen, back, sides and any marks.</span></div>
 				<div class="field field-full"><label for="description">Description</label><textarea id="description" name="description" placeholder="How has the phone been used? What is included?"></textarea></div>
 				<div class="field"><label for="condition">Overall condition</label><select id="condition" name="condition" required><option value="">Choose condition</option><option>Excellent · Like new</option><option>Very good · Light wear</option><option>Good · Visible wear</option><option>Fair · Heavier wear</option></select></div>
 				<div class="field"><label for="battery">Battery health (%)</label><input id="battery" name="battery" type="number" min="1" max="100" placeholder="89"></div>
-				<div class="field"><label for="listing-type">Listing type</label><select id="listing-type" name="listing-type"><option>Buy now</option><option>Auction</option></select></div>
+				<div class="field"><label for="listing-type">Listing type</label><select id="listing-type" name="listing-type"><option value="Buy now">Buy now</option><option value="Auction">Auction</option></select></div>
 				<div class="field"><label for="price">Price or starting bid (£)</label><input id="price" name="price" type="number" min="1" placeholder="250" required></div>
-				<div class="field"><label for="assembly-country">Assembly country</label><input id="assembly-country" name="assembly-country" placeholder="If known"></div>
+				<div class="field"><label for="assembly-country">Country of manufacture / assembly</label><input id="assembly-country" name="assembly-country" placeholder="If known"></div>
 				<div class="field"><label for="component-origin">Component origin notes</label><input id="component-origin" name="component-origin" placeholder="Optional, include source"></div>
-			</div><p class="notice" style="margin-top:18px">Origin details help buyers understand the phone's journey. If you're unsure, leave them blank; estimates will be clearly labelled.</p><div class="form-actions"><button class="button" type="submit">Preview listing <span aria-hidden="true">&rarr;</span></button><span class="form-note">You can review everything before publishing.</span></div></form>
+				<div class="field"><label for="buy-now-price">Buy-now price (£, optional)</label><input id="buy-now-price" name="buy-now-price" type="number" min="1" step="0.01" placeholder="Optional for auctions"><span class="form-note">For auctions, buyers can still see the starting bid.</span></div>
+				<div class="field"><label for="end-date">Listing end date (optional)</label><input id="end-date" name="end-date" type="date"></div>
+				<div class="field"><label for="carbon-footprint">Carbon footprint (kg CO₂e, if known)</label><input id="carbon-footprint" name="carbon-footprint" type="number" min="0" step="0.1" placeholder="e.g. 25.5"></div>
+				<div class="field"><label for="recycled-content">Recycled content (%)</label><input id="recycled-content" name="recycled-content" type="number" min="0" max="100" step="0.1" placeholder="0–100"></div>
+				<div class="field"><label for="repairability">Repairability score (0–10)</label><input id="repairability" name="repairability" type="number" min="0" max="10" step="0.1" placeholder="e.g. 8"></div>
+				<div class="field"><label for="is-refurbished">Phone type</label><label class="checkbox-label" style="display:flex;align-items:center;gap:10px"><input id="is-refurbished" name="is-refurbished" type="checkbox"> Refurbished phone</label></div>
+				<div class="field field-full"><p class="form-note" id="sustainability-preview">Sustainability grade: enter both recycled content and repairability to calculate a grade using the Eco-Tech Java scoring rules.</p></div>
+			</div><p class="notice" style="margin-top:18px">Origin and sustainability details are optional, but only provide figures you can support. Grade rules match the supplied Java SustainabilityScore class: A requires repairability of at least 8 and recycled content of at least 50%; otherwise repairability of at least 5 earns B, and lower scores earn C. The first photo is saved with your listing (maximum 1 MB).</p><p id="listing-message" class="form-note" role="status" aria-live="polite"></p><div class="form-actions"><button class="button" type="submit">Publish listing <span aria-hidden="true">&rarr;</span></button><span class="form-note">You must be logged in to publish.</span></div></form>
 		</div>
 	</main>
 	<footer class="site-footer"><a class="brand" href="index.html"><span class="brand-mark" aria-hidden="true">E</span><span>Eco-Tech</span></a><nav aria-label="Footer navigation"><a href="about.html">About</a><a href="impact.html">Sustainability</a><a href="help.html">Help & contact</a></nav><span>Better tech, kept in motion.</span></footer>
+<script src="js/api.js"></script>
+<script src="js/auth.js"></script>
 <script>
 (() => {
-	const STORAGE_KEY = "ecoTechListings";
-	const form = document.getElementById("listing-form");
-	const params = new URLSearchParams(window.location.search);
-	const editId = params.get("edit");
-
-	const fields = [
-		"brand",
-		"model",
-		"storage",
-		"colour",
-		"description",
-		"condition",
-		"battery",
-		"listing-type",
-		"price",
-		"assembly-country",
-		"component-origin"
-	];
-
-	function getListings() {
-		try {
-			const saved = JSON.parse(
-				localStorage.getItem(STORAGE_KEY) || "[]"
-			);
-			return Array.isArray(saved) ? saved : [];
-		} catch {
-			return [];
-		}
-	}
-
-	function getField(name) {
-		return form.elements.namedItem(name);
-	}
-
-	function getPhone(listing) {
-		return listing.phone || [
-			listing.brand,
-			listing.model,
-			listing.storage
-		].filter(Boolean).join(" ") || listing.title || listing.name || "";
-	}
-
-	function getValue(listing, name) {
-		const aliases = {
-			"listing-type": "listingType",
-			"assembly-country": "assemblyCountry",
-			"component-origin": "componentOrigin"
-		};
-
-		return listing[name] ?? listing[aliases[name]] ?? "";
-	}
-
-	let listings = getListings();
-	let editingIndex = -1;
-
-	if (editId !== null) {
-		editingIndex = listings.findIndex((listing, index) =>
-			String(listing.id ?? index) === editId
-		);
-
-		if (editingIndex !== -1) {
-			const listing = listings[editingIndex];
-
-			fields.forEach(name => {
-				const field = getField(name);
-				if (!field) return;
-
-				if (name === "brand") {
-					field.value = listing.brand || "";
-				} else if (name === "model") {
-					field.value = listing.model ||
-						getPhone(listing).replace(/^.*? · /, "");
-				} else if (name === "storage") {
-					field.value = listing.storage || "";
-				} else if (name === "price") {
-					field.value = listing.price ?? "";
-				} else {
-					field.value = getValue(listing, name);
-				}
-			});
-
-			form.querySelector("h2").textContent = "Edit phone listing";
-			form.querySelector('button[type="submit"]').innerHTML =
-				'Save changes <span aria-hidden="true">&rarr;</span>';
-		} else {
-			alert("That listing could not be found. You can create a new listing instead.");
-		}
-	}
-
-	form.addEventListener("submit", event => {
-		event.preventDefault();
-
-		const existing = editingIndex >= 0
-			? listings[editingIndex]
-			: null;
-
-		const data = {};
-
-		fields.forEach(name => {
-			const field = getField(name);
-			if (field) data[name] = field.value.trim();
-		});
-
-		const listing = {
-			...(existing || {}),
-			...data,
-			id: existing?.id ?? (
-				typeof crypto.randomUUID === "function"
-					? crypto.randomUUID()
-					: "listing-" + Date.now()
-			),
-			phone: [
-				data.brand,
-				data.model,
-				data.storage
-			].filter(Boolean).join(" · "),
-			status: existing?.status || "Draft",
-			views: existing?.views ?? null
-		};
-
-		if (existing) {
-			listings[editingIndex] = listing;
-		} else {
-			listings.push(listing);
-		}
-
-		try {
-			localStorage.setItem(STORAGE_KEY, JSON.stringify(listings));
-			window.location.href = "account.html#listings";
-		} catch (error) {
-			alert("The listing could not be saved. Please try again.");
-			console.error(error);
-		}
-	});
+  const form = document.getElementById('listing-form');
+  const message = document.getElementById('listing-message');
+  const submit = form.querySelector('button[type="submit"]');
+  const brandInput = document.getElementById('brand');
+  const modelInput = document.getElementById('model');
+  const modelOptions = document.getElementById('phone-model-options');
+  async function loadModelSuggestions() {
+    const brandName = brandInput.value;
+    modelOptions.innerHTML = '';
+    if (!brandName) return;
+    try {
+      const response = await fetch('/api/phone-models?brand=' + encodeURIComponent(brandName));
+      if (!response.ok) return;
+      const models = await response.json();
+      models.forEach(item => {
+        const option = document.createElement('option');
+        option.value = item.model;
+        modelOptions.appendChild(option);
+      });
+    } catch (error) { console.warn('Phone model suggestions could not be loaded.', error); }
+  }
+  brandInput.addEventListener('change', loadModelSuggestions);
+  loadModelSuggestions();
+  const recycledInput = document.getElementById('recycled-content');
+  const repairabilityInput = document.getElementById('repairability');
+  const sustainabilityPreview = document.getElementById('sustainability-preview');
+  function updateSustainabilityPreview() {
+    const recycled = recycledInput.value === '' ? null : Number(recycledInput.value);
+    const repairability = repairabilityInput.value === '' ? null : Number(repairabilityInput.value);
+    if (recycled === null || repairability === null) {
+      sustainabilityPreview.textContent = 'Sustainability grade: enter both recycled content and repairability to calculate a grade.';
+      return;
+    }
+    if (recycled < 0 || recycled > 100 || repairability < 0 || repairability > 10) {
+      sustainabilityPreview.textContent = 'Check the values: recycled content must be 0–100%, and repairability must be 0–10.';
+      return;
+    }
+    const grade = repairability >= 8 && recycled >= 50 ? 'A' : repairability >= 5 ? 'B' : 'C';
+    sustainabilityPreview.textContent = 'Calculated sustainability grade: ' + grade + ' (using the Java SustainabilityScore rules).';
+  }
+  recycledInput.addEventListener('input', updateSustainabilityPreview);
+  repairabilityInput.addEventListener('input', updateSustainabilityPreview);
+  const userKey = 'ecotech-signed-in-user';
+  function showMessage(text, isError) {
+    message.textContent = text;
+    message.className = 'form-note ' + (isError ? 'error' : 'success');
+  }
+  function conditionScore(label) {
+    const scores = {'Excellent · Like new':95,'Very good · Light wear':82,'Good · Visible wear':68,'Fair · Heavier wear':48};
+    return scores[label] || 68;
+  }
+  form.addEventListener('submit', async event => {
+    event.preventDefault();
+    let user = null;
+    try { user = JSON.parse(localStorage.getItem(userKey)); } catch (e) {}
+    if (!user || !user.email) {
+      showMessage('Please log in or create an account before publishing a phone.', true);
+      return;
+    }
+    const get = name => form.elements.namedItem(name);
+    const fileInput = get('photos');
+    let imageUrl = '';
+    const file = fileInput && fileInput.files ? fileInput.files[0] : null;
+    if (file) {
+      if (!file.type.startsWith('image/')) { showMessage('Please choose an image file.', true); return; }
+      if (file.size > 1024 * 1024) { showMessage('Please choose an image smaller than 1 MB.', true); return; }
+      try {
+        imageUrl = await new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(String(reader.result));
+          reader.onerror = () => reject(new Error('The image could not be read.'));
+          reader.readAsDataURL(file);
+        });
+      } catch (error) { showMessage(error.message, true); return; }
+    }
+    const conditionLabel = get('condition').value;
+    const payload = {
+      brand: get('brand').value,
+      model: get('model').value.trim(),
+      storage: get('storage').value === 'Choose storage' ? '' : get('storage').value,
+      colour: get('colour').value.trim(),
+      description: get('description').value.trim(),
+      conditionLabel: conditionLabel,
+      conditionScore: conditionScore(conditionLabel),
+      batteryHealth: get('battery').value,
+      listingType: get('listing-type').value,
+      price: get('price').value,
+      assemblyCountry: get('assembly-country').value.trim(),
+      componentOrigin: get('component-origin').value.trim(),
+      countryOfManufacture: get('assembly-country').value.trim(),
+      isRefurbished: get('is-refurbished').checked,
+      carbonFootprint: get('carbon-footprint').value,
+      recycledContent: get('recycled-content').value,
+      repairability: get('repairability').value,
+      buyNowPrice: get('buy-now-price').value,
+      endDate: get('end-date').value,
+      imageUrl: imageUrl
+    };
+    submit.disabled = true;
+    showMessage('Publishing your phone…', false);
+    try {
+      const response = await fetch('/api/marketplace/listings', {
+        method: 'POST',
+        headers: {'Content-Type':'application/json', 'x-user-email': user.email},
+        body: JSON.stringify(payload)
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(result.error || 'The listing could not be published.');
+      window.location.href = 'browse.html?published=1';
+    } catch (error) {
+      showMessage(error.message || 'Could not connect to the server. Make sure it is running.', true);
+    } finally { submit.disabled = false; }
+  });
 })();
 </script>
 </body>
