@@ -112,6 +112,47 @@ p {
   gap: 15px;
 }
 
+.account-icon {
+  position: relative;
+  display: inline-flex;
+  width: 38px;
+  height: 38px;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--green);
+  border-radius: 50%;
+  color: var(--green);
+}
+
+.account-icon span::before,
+.account-icon span::after {
+  position: absolute;
+  left: 50%;
+  content: "";
+  transform: translateX(-50%);
+}
+
+.account-icon span::before {
+  top: 8px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.account-icon span::after {
+  bottom: 7px;
+  width: 18px;
+  height: 10px;
+  border-radius: 10px 10px 7px 7px;
+  background: currentColor;
+}
+
+.account-icon:hover {
+  color: var(--dark-green);
+  border-color: var(--dark-green);
+}
+
 .login-link,
 .quiet-link {
   color: var(--green);
@@ -850,4 +891,49 @@ p {
   .browse-results .phone-grid {
     grid-template-columns: 1fr;
   }
+}
+  .hidden { display: none !important; }
+.error { color: #b00020; }
+.success { color: var(--green); font-weight: bold; }
+.field-error { color: #b00020; font-size: 13px; }
+.product-gallery img:not(:first-child) { cursor: pointer; }
+button:disabled { opacity: 0.6; cursor: default; }
+
+.table-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.status-live { color: var(--green); font-weight: bold; }
+.status-out { color: #b00020; font-weight: bold; }
+
+/* Marketplace results and working filter controls */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+.listing-description {
+  line-height: 1.5;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  min-height: 4.5em;
+}
+#browse-message:empty { display: none; }
+#clear-filters {
+  border: 0;
+  background: transparent;
+  padding: 0;
+  text-decoration: underline;
+  cursor: pointer;
+  font: inherit;
+}
+.phone-card .phone-image img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
