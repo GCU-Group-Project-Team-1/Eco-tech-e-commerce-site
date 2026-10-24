@@ -1,3 +1,0 @@
-Put your DBManager.java in this folder and make its FIRST line:
-
-package com.eco_tech.eco_tech_e_commerce_site.database;
