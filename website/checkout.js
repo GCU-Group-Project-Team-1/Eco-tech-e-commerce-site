@@ -68,7 +68,8 @@ form.addEventListener("submit", function (event) {
 });
 
 // This simulates a successful payment. Replace it with the PayPal result later.
-function completeOrder() {
+async function completeOrder() {
+  const phones = getBasketPhones();
   const t = calcTotals();
   const count = phones.length;
   const orderNumber = "#EC-" + Math.floor(1000 + Math.random() * 9000);
