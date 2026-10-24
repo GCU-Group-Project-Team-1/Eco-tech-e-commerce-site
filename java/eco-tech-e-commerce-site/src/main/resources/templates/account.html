@@ -7,34 +7,19 @@
 	<link rel="stylesheet" href="../static/css/style.css" th:href="@{/css/style.css}">
 </head>
 <body>
-	<header class="site-header">
-		<a class="brand" href="/"><span class="brand-mark" aria-hidden="true">E</span><span>Eco-Tech</span></a>
-		<nav class="main-nav" aria-label="Main navigation">
-			<a href="/">Home</a>
-			<a href="/listings">Browse phones</a>
-			<a href="/listings/new">Sell a phone</a>
-			<a href="/impact">Our impact</a>
-		</nav>
-		<div class="header-actions">
-			<a class="login-link" href="/help">Help</a>
-			<a class="button button-small" href="/account">AM</a>
-		</div>
-	</header>
-
+	<header th:replace="~{fragments/header :: siteHeader('')}"></header>
 	<main>
 		<section class="page-hero">
 			<div class="wrap">
 				<p class="eyebrow">YOUR ECO-TECH</p>
 				<h1>Account <em>overview</em></h1>
-				<p>Keep track of listings, bids, orders and the details tied to your account.</p>
+				<p>Keep track of your listings and the details tied to your account.</p>
 			</div>
 		</section>
 
 		<div class="content-wrap account-grid">
 			<nav class="account-nav" aria-label="Account sections">
 				<a class="active" href="#listings" aria-current="location">My listings</a>
-				<a href="#bids">Current bids</a>
-				<a href="#orders">Past orders</a>
 				<a href="#details">Account details</a>
 			</nav>
 
@@ -46,289 +31,36 @@
 					</div>
 					<table class="data-table">
 						<thead>
-							<tr><th>Phone</th><th>Status</th><th>Views</th><th>Price</th><th>Actions</th></tr>
+							<tr><th>Phone</th><th>Status</th><th>Price</th><th>Actions</th></tr>
 						</thead>
-						<tbody id="listings-table"></tbody>
-					</table>
-				</section>
-
-				<section id="bids" style="margin-top:38px">
-					<h2>Current bids</h2>
-					<table class="data-table">
-						<thead>
-							<tr><th>Phone</th><th>Your bid</th><th>Current bid</th><th>Ends</th></tr>
-						</thead>
-						<tbody id="bids-table"></tbody>
-					</table>
-				</section>
-
-				<section id="orders" style="margin-top:38px">
-					<h2>Past orders</h2>
-					<table class="data-table">
-						<thead>
-							<tr><th>Order</th><th>Item</th><th>Date</th><th>Total</th></tr>
-						</thead>
-						<tbody id="orders-table"></tbody>
+						<tbody>
+							<tr th:if="${#lists.isEmpty(listings)}"><td colspan="4">You have no listings yet.</td></tr>
+							<tr th:each="listing : ${listings}">
+								<td><a class="quiet-link" th:href="@{/listings/{id}(id=${listing.id})}" th:text="${listing.model.brand} + ' ' + ${listing.model.modelName} + ' · ' + ${listing.storageGb} + 'GB'">iPhone 12 · 64GB</a></td>
+								<td th:text="${#strings.capitalize(listing.status)}">Active</td>
+								<td th:text="'£' + ${#numbers.formatDecimal(listing.price, 1, 2)}">£198.00</td>
+								<td>
+									<form th:if="${#strings.toString(listing.status) != 'sold'}" th:action="@{/account/listings/{id}/remove(id=${listing.id})}" method="post" style="display:inline"
+									      onsubmit="return confirm('Remove this listing?')">
+										<button type="submit" class="button button-small">Remove</button>
+									</form>
+								</td>
+							</tr>
+						</tbody>
 					</table>
 				</section>
 
 				<section id="details" style="margin-top:38px">
 					<h2>Account details</h2>
-					<div class="form-panel" id="account-details"></div>
+					<div class="form-panel">
+						<div class="summary-row"><span>Name</span><strong th:text="${user.displayName}">Alex Morgan</strong></div>
+						<div class="summary-row"><span>Email</span><strong th:text="${user.email}">alex@example.com</strong></div>
+						<div class="summary-row"><span>Member since</span><strong th:text="${#temporals.format(user.joinedAt, 'MMMM yyyy')}">July 2026</strong></div>
+					</div>
 				</section>
 			</div>
 		</div>
 	</main>
-
-	<footer class="site-footer">
-		<a class="brand" href="/"><span class="brand-mark" aria-hidden="true">E</span><span>Eco-Tech</span></a>
-		<nav aria-label="Footer navigation">
-			<a href="/about">About</a>
-			<a href="/impact">Sustainability</a>
-			<a href="/help">Help & contact</a>
-		</nav>
-		<span>Better tech, kept in motion.</span>
-	</footer>
-
-	<script>
-		/*
-		 * These storage keys must match the keys used by your
-		 * sell, bidding, checkout and account pages.
-		 *
-		 * The fallback arrays retain your original sample data
-		 * until saved data is available.
-		 */
-
-		const defaults = {
-			listings: [
-				{ id: "listing-1", phone: "iPhone 12 · 64GB", status: "Live", views: 38, price: 198 },
-				{ id: "listing-2", phone: "Pixel 6a · 128GB", status: "Draft", views: null, price: 145 }
-			],
-			bids: [
-				{ phone: "Google Pixel 7", yourBid: 252, currentBid: 245, ends: "1 day" },
-				{ phone: "iPhone 12 mini", yourBid: 171, currentBid: 178, ends: "4 hours" }
-			],
-			orders: [
-				{ order: "#SS-1048", item: "iPhone SE · 2022", date: "12 Sep 2026", total: 184.95 },
-				{ order: "#SS-0973", item: "USB-C cable", date: "28 Jul 2026", total: 8.50 }
-			]
-		};
-
-		function loadData(key, fallback) {
-			try {
-				const saved = localStorage.getItem(key);
-				if (saved === null) return fallback;
-
-				const parsed = JSON.parse(saved);
-				return Array.isArray(parsed) ? parsed : fallback;
-			} catch (error) {
-				console.error("Could not load " + key, error);
-				return fallback;
-			}
-		}
-
-		function saveData(key, data) {
-			localStorage.setItem(key, JSON.stringify(data));
-		}
-
-		function money(value) {
-			const amount = Number(value);
-			return Number.isFinite(amount)
-				? amount.toLocaleString("en-GB", {
-					style: "currency",
-					currency: "GBP"
-				})
-				: "—";
-		}
-
-		function addCell(row, value) {
-			const cell = document.createElement("td");
-			cell.textContent = value == null || value === "" ? "—" : String(value);
-			row.appendChild(cell);
-			return cell;
-		}
-
-		let listings = loadData("ecoTechListings", defaults.listings);
-		const bids = loadData("ecoTechBids", defaults.bids);
-		const orders = loadData("ecoTechOrders", defaults.orders);
-
-		function renderListings() {
-			const tbody = document.getElementById("listings-table");
-			tbody.replaceChildren();
-
-			if (!listings.length) {
-				const row = tbody.insertRow();
-				const cell = row.insertCell();
-				cell.colSpan = 5;
-				cell.textContent = "You have no listings yet.";
-				return;
-			}
-
-			listings.forEach((listing, index) => {
-				const row = tbody.insertRow();
-
-				addCell(row, listing.phone || listing.title || listing.name);
-				addCell(row, listing.status);
-				addCell(row, listing.views);
-				addCell(row, money(listing.price));
-
-				const actions = row.insertCell();
-
-				const edit = document.createElement("button");
-				edit.type = "button";
-				edit.textContent = "Edit";
-				edit.className = "button button-small";
-				edit.addEventListener("click", () => {
-					// Open the existing listing editor with its ID.
-					const id = listing.id ?? index;
-					window.location.href =
-						"/listings/new?edit=" + encodeURIComponent(id);
-				});
-
-				const remove = document.createElement("button");
-				remove.type = "button";
-				remove.textContent = "Remove";
-				remove.className = "button button-small";
-				remove.style.marginLeft = "6px";
-
-				remove.addEventListener("click", () => {
-					const name = listing.phone || listing.title || listing.name || "this listing";
-
-					if (!window.confirm("Remove " + name + "?")) return;
-
-					listings.splice(index, 1);
-					saveData("ecoTechListings", listings);
-					renderListings();
-				});
-
-				actions.append(edit, remove);
-			});
-		}
-
-		function renderBids() {
-			const tbody = document.getElementById("bids-table");
-			tbody.replaceChildren();
-
-			if (!bids.length) {
-				const row = tbody.insertRow();
-				const cell = row.insertCell();
-				cell.colSpan = 4;
-				cell.textContent = "You have no current bids.";
-				return;
-			}
-
-			bids.forEach(bid => {
-				const row = tbody.insertRow();
-				addCell(row, bid.phone || bid.item || bid.title);
-				addCell(row, money(bid.yourBid ?? bid.your_bid));
-				addCell(row, money(bid.currentBid ?? bid.current_bid));
-				addCell(row, bid.ends || bid.endDate || bid.end_date);
-			});
-		}
-
-		function renderOrders() {
-			const tbody = document.getElementById("orders-table");
-			tbody.replaceChildren();
-
-			if (!orders.length) {
-				const row = tbody.insertRow();
-				const cell = row.insertCell();
-				cell.colSpan = 4;
-				cell.textContent = "You have no past orders.";
-				return;
-			}
-
-			orders.forEach(order => {
-				const row = tbody.insertRow();
-				addCell(row, order.order || order.id);
-				addCell(row, order.item || order.phone || order.title);
-				addCell(row, order.date);
-				addCell(row, money(order.total ?? order.price));
-			});
-		}
-
-		function renderAccountDetails() {
-			const container = document.getElementById("account-details");
-			container.replaceChildren();
-
-			let details = {};
-			try {
-				details = JSON.parse(
-					localStorage.getItem("ecoTechAccount") || "{}"
-				);
-			} catch (error) {
-				console.error("Could not load account details", error);
-			}
-
-			const rows = [
-				["Name", details.name || "Alex Morgan"],
-				["Email", details.email || "alex@example.com"],
-				["Member since", details.memberSince || "July 2026"]
-			];
-
-			rows.forEach(([label, value]) => {
-				const row = document.createElement("div");
-				row.className = "summary-row";
-
-				const heading = document.createElement("span");
-				heading.textContent = label;
-
-				const content = document.createElement("strong");
-				content.textContent = value;
-
-				row.append(heading, content);
-				container.appendChild(row);
-			});
-
-			const paragraph = document.createElement("p");
-			paragraph.style.margin = "16px 0 0";
-
-			const link = document.createElement("a");
-			link.className = "quiet-link";
-			link.href = "/login";
-			link.textContent = "Edit account details";
-
-			paragraph.appendChild(link);
-			container.appendChild(paragraph);
-		}
-
-		// Highlight the currently selected account section.
-		const accountLinks = document.querySelectorAll(".account-nav a");
-
-		function updateActiveTab() {
-			const currentHash = window.location.hash || "#listings";
-
-			accountLinks.forEach(link => {
-				const active = link.getAttribute("href") === currentHash;
-				link.classList.toggle("active", active);
-
-				if (active) {
-					link.setAttribute("aria-current", "location");
-				} else {
-					link.removeAttribute("aria-current");
-				}
-			});
-		}
-
-		accountLinks.forEach(link => {
-			link.addEventListener("click", () => {
-				accountLinks.forEach(item => {
-					item.classList.remove("active");
-					item.removeAttribute("aria-current");
-				});
-
-				link.classList.add("active");
-				link.setAttribute("aria-current", "location");
-			});
-		});
-
-		window.addEventListener("hashchange", updateActiveTab);
-
-		renderListings();
-		renderBids();
-		renderOrders();
-		renderAccountDetails();
-		updateActiveTab();
-	</script>
+	<footer th:replace="~{fragments/footer :: siteFooter}"></footer>
 </body>
 </html>

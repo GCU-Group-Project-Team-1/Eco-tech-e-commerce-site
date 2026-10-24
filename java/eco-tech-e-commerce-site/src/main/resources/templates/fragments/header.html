@@ -1,0 +1,25 @@
+<!doctype html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+<!-- shared header, each page calls it with the name of its own nav link -->
+<header class="site-header" th:fragment="siteHeader(active)">
+	<a class="brand" href="/"><span class="brand-mark" aria-hidden="true">E</span><span>Eco-Tech</span></a>
+	<nav class="main-nav" aria-label="Main navigation">
+		<a href="/" th:classappend="${active == 'home'} ? 'active'">Home</a>
+		<a href="/listings" th:classappend="${active == 'browse'} ? 'active'">Browse phones</a>
+		<a href="/listings/new" th:classappend="${active == 'sell'} ? 'active'">Sell a phone</a>
+		<a href="/impact" th:classappend="${active == 'impact'} ? 'active'">Our impact</a>
+	</nav>
+	<div class="header-actions">
+		<th:block th:if="${userName == null}">
+			<a class="login-link" href="/login">Log in</a>
+			<a class="button button-small" href="/signup">Join free</a>
+		</th:block>
+		<th:block th:if="${userName != null}">
+			<a class="login-link" href="/logout">Log out</a>
+			<a class="button button-small" href="/account" th:text="${#strings.substring(userName, 0, 1)}">A</a>
+		</th:block>
+	</div>
+</header>
+</body>
+</html>
