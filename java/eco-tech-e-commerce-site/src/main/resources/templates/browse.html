@@ -1,4 +1,3 @@
-
 <!doctype html>
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
 <head>
@@ -8,11 +7,7 @@
 	<link rel="stylesheet" href="../static/css/style.css" th:href="@{/css/style.css}">
 </head>
 <body>
-	<header class="site-header">
-		<a class="brand" th:href="@{/}" href="/"><span class="brand-mark" aria-hidden="true">E</span><span>Eco-Tech</span></a>
-		<nav class="main-nav" aria-label="Main navigation"><a th:href="@{/}" href="/">Home</a><a class="active" th:href="@{/listings}" href="/listings">Browse phones</a><a th:href="@{/listings/new}" href="/listings/new">Sell a phone</a><a th:href="@{/impact}" href="/impact">Our impact</a></nav>
-		<div class="header-actions"><a class="login-link" th:href="@{/login}" href="/login">Log in</a><a class="button button-small" th:href="@{/signup}" href="/signup">Join free</a></div>
-	</header>
+	<header th:replace="~{fragments/header :: siteHeader('browse')}"></header>
 	<main>
 		<section class="page-hero"><div class="wrap"><p class="eyebrow">BUY BETTER, KEEP IT CIRCULAR</p><h1>Find a phone with<br><em>a little more life in it.</em></h1><p>Compare condition, sustainability and price across phones listed by people like you.</p></div></section>
 		<div class="content-wrap">
@@ -40,7 +35,7 @@
 			</form>
 
 			<div class="browse-layout" id="results">
-				<aside class="filter-panel" aria-label="Filter listings"><h2>Refine results</h2><fieldset class="filter-group"><legend class="field-label">Condition score</legend><label><input type="checkbox" name="condition" value="excellent"> Excellent · 90+</label><label><input type="checkbox" name="condition" value="very-good"> Very good · 75+</label><label><input type="checkbox" name="condition" value="good"> Good · 60+</label></fieldset><fieldset class="filter-group"><legend class="field-label">Sustainability score</legend><label><input type="range" min="0" max="100" value="60" aria-label="Minimum sustainability score"></label><span class="muted">60 points and above</span></fieldset><fieldset class="filter-group"><legend class="field-label">Listing type</legend><label><input type="checkbox" name="type" value="buy-now" checked> Buy now</label><label><input type="checkbox" name="type" value="auction"> Open bids</label></fieldset><p class="form-note">Filters are a visual prototype.</p></aside>
+				<aside class="filter-panel" aria-label="Filter listings"><h2>Refine results</h2><fieldset class="filter-group"><legend class="field-label">Condition score</legend><label><input type="checkbox" name="condition" value="excellent"> Excellent · 90+</label><label><input type="checkbox" name="condition" value="very-good"> Very good · 75+</label><label><input type="checkbox" name="condition" value="good"> Good · 60+</label></fieldset><fieldset class="filter-group"><legend class="field-label">Sustainability score</legend><label><input type="range" min="0" max="100" value="60" aria-label="Minimum sustainability score"></label><span class="muted">60 points and above</span></fieldset><p class="form-note">Filters are a visual prototype.</p></aside>
 
 				<section class="browse-results" aria-labelledby="results-title">
 					<div class="result-heading">
@@ -59,7 +54,7 @@
 
 						<!-- CHANGED: ONE card, repeated for every listing. The other three hardcoded cards are deleted. -->
 						<article class="phone-card" th:each="listing : ${listings}">
-							<a class="phone-image image-cream" th:href="@{/listings/{id}(id=${listing.id})}" href="/listings">
+							<a class="phone-image image-cream" th:href="@{/listings/{id}(id=${listing.id})}" href="product.html">
 								<!-- No image column in the database yet, so every card uses the same placeholder photo -->
 								<img th:alt="${listing.model.modelName}"
 								     src="https://images.unsplash.com/photo-1598327105666-5b89351aff97?auto=format&fit=crop&w=750&q=80" alt="Phone">
@@ -69,7 +64,7 @@
 									<span class="condition-tag" th:text="${listing.grade.name} + ' · ' + ${#numbers.formatDecimal(listing.grade.points, 1, 0)}">Very good · 86</span>
 									<span class="score-label">Eco <b th:text="${listing.score != null} ? ${listing.score.totalPts} : '–'">88</b></span>
 								</div>
-								<h3><a th:href="@{/listings/{id}(id=${listing.id})}" href="/listings" th:text="${listing.model.brand} + ' ' + ${listing.model.modelName} + ' · ' + ${listing.storageGb} + 'GB'">iPhone 13 · 128GB</a></h3>
+								<h3><a th:href="@{/listings/{id}(id=${listing.id})}" href="product.html" th:text="${listing.model.brand} + ' ' + ${listing.model.modelName} + ' · ' + ${listing.storageGb} + 'GB'">iPhone 13 · 128GB</a></h3>
 								<p class="phone-meta" th:text="${listing.colour} + ' · Unlocked'">Midnight · Unlocked</p>
 								<div class="card-bottom"><strong th:text="'£' + ${listing.price}">£329</strong><span>Buy now</span></div>
 							</div>
@@ -83,6 +78,6 @@
 			</div>
 		</div>
 	</main>
-	<footer class="site-footer"><a class="brand" th:href="@{/}" href="/"><span class="brand-mark" aria-hidden="true">E</span><span>Eco-Tech</span></a><nav aria-label="Footer navigation"><a th:href="@{/about}" href="/about">About</a><a th:href="@{/impact}" href="/impact">Sustainability</a><a th:href="@{/help}" href="/help">Help &amp; contact</a></nav><span>Better tech, kept in motion.</span></footer>
+	<footer th:replace="~{fragments/footer :: siteFooter}"></footer>
 </body>
 </html>
