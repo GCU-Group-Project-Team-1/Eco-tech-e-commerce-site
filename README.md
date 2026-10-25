@@ -24,6 +24,18 @@ RUN IT
 
 
 TESTING
+1. Browse and search. I  Opened `/listings` and searched by brand and by max price. Only the matching phones showed up.
+2. Product page. I Opened a phone from the browse page. It showed the price, condition score, sustainability score (with how it adds up) and the phone's specs.
+3. Sign up. I Created a new account. It took me to my account page, and the header showed my initial and a Log out link.
+4. Selling. I Listed a phone using the sell form. It took me to the new listing, and it appeared on the browse page.
+5. Second user. I In a private window, signed up as a different user to get a separate login.
+6. Buying. I As the second user, opened the listing, clicked Buy now and confirmed. I got an order confirmed page with a reference number.
+7. Sold status. I Reloaded the listing and checked the seller's account page. The phone showed as sold.
+8. Log out and back in. I Logged out, then logged back in with the same details. A wrong password gave "Wrong email or password".
+9. Login protection. While logged out, tried `/account` and `/listings/new`. Both sent me to the login page.
+10. Removing a listing. I Clicked Remove on one of my listings, and it disappeared from my account page.
+11. Checking DB: I added a listing and checked it saved to the database
+
 - Use a private window for a second user.
 
 WHAT WORKS
