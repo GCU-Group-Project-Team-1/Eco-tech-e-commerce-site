@@ -21,16 +21,9 @@ RUN IT
 4. Open http://localhost:8080
    Stop it with Ctrl+C.
 
-DATABASE SETTINGS
-It connects to jdbc:mariadb://localhost:3306/phone_data as root with no password.
-If yours is different, set these in the terminal before running:
-     $env:ECOTECH_DB_URL = "jdbc:mariadb://localhost:3306/yourdbname"
-     $env:ECOTECH_DB_USER = "root"
-     $env:ECOTECH_DB_PASSWORD = "yourpassword"
+
 
 TESTING
-- Users already in the sql file can't log in (their passwords aren't hashed the same way).
-  Sign up for a new account instead.
 - Use a private window for a second user.
 
 WHAT WORKS
