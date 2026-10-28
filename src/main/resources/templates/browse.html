@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<title>Browse phones | Eco-Tech</title>
+	<link rel="stylesheet" href="../static/css/style.css" th:href="@{/css/style.css}">
+</head>
+<body>
+	<header th:replace="~{fragments/header :: siteHeader('browse')}"></header>
+	<main>
+		<section class="page-hero"><div class="wrap"><p class="eyebrow">BUY BETTER, KEEP IT CIRCULAR</p><h1>Find a phone with<br><em>a little more life in it.</em></h1><p>Compare condition, sustainability and price across phones listed by people like you.</p></div></section>
+		<div class="content-wrap">
+
+			<!-- CHANGED: action now points at the controller; input names match @RequestParam names -->
+			<form class="search-toolbar" th:action="@{/listings}" action="#results" method="get">
+				<div class="field"><label for="query">Search phones</label><input class="search-input" id="query" name="keyword" placeholder="Try iPhone 13 or Pixel"></div>
+				<div class="field"><label for="brand">Brand</label>
+					<select id="brand" name="brand">
+						<option value="">All brands</option>
+						<option value="Apple">Apple</option>
+						<option value="Google">Google</option>
+						<option value="Samsung">Samsung</option>
+					</select>
+				</div>
+				<div class="field"><label for="price">Max price</label>
+					<select id="price" name="maxPrice">
+						<option value="">Any price</option>
+						<option value="200">£200</option>
+						<option value="350">£350</option>
+						<option value="500">£500</option>
+					</select>
+				</div>
+				<button class="button" type="submit">Search</button>
+			</form>
+
+			<div class="browse-layout" id="results">
+				<aside class="filter-panel" aria-label="Filter listings"><h2>Refine results</h2><fieldset class="filter-group"><legend class="field-label">Condition score</legend><label><input type="checkbox" name="condition" value="excellent"> Excellent · 90+</label><label><input type="checkbox" name="condition" value="very-good"> Very good · 75+</label><label><input type="checkbox" name="condition" value="good"> Good · 60+</label></fieldset><fieldset class="filter-group"><legend class="field-label">Sustainability score</legend><label><input type="range" min="0" max="100" value="60" aria-label="Minimum sustainability score"></label><span class="muted">60 points and above</span></fieldset><p class="form-note">Filters are a visual prototype.</p></aside>
+
+				<section class="browse-results" aria-labelledby="results-title">
+					<div class="result-heading">
+						<!-- CHANGED: count comes from the list size -->
+						<h2 id="results-title">Phones for a second life <span class="muted" th:text="'(' + ${#lists.size(listings)} + ')'">(24)</span></h2>
+						<label class="muted" for="sort">Sort
+							<select id="sort" name="sort">
+								<option>Recommended</option>
+								<option>Price: low to high</option>
+								<option>Eco score: high to low</option>
+							</select>
+						</label>
+					</div>
+
+					<div class="phone-grid">
+
+						<!-- CHANGED: ONE card, repeated for every listing. The other three hardcoded cards are deleted. -->
+						<article class="phone-card" th:each="listing : ${listings}">
+							<a class="phone-image image-cream" th:href="@{/listings/{id}(id=${listing.id})}" href="product.html">
+								<!-- Uses the phone model's image_url, or the placeholder photo if the model has none yet -->
+								<img th:alt="${listing.model.modelName}"
+								     th:src="${listing.model.imageUrl != null} ? ${listing.model.imageUrl} : 'https://images.unsplash.com/photo-1598327105666-5b89351aff97?auto=format&fit=crop&w=750&q=80'"
+								     src="https://images.unsplash.com/photo-1598327105666-5b89351aff97?auto=format&fit=crop&w=750&q=80" alt="Phone">
+							</a>
+							<div class="phone-card-body">
+								<div class="card-topline">
+									<span class="condition-tag" th:text="${listing.grade.name} + ' · ' + ${#numbers.formatDecimal(listing.grade.points, 1, 0)}">Very good · 86</span>
+									<span class="score-label">Eco <b th:text="${listing.score != null} ? ${listing.score.totalPts} : '–'">88</b></span>
+								</div>
+								<h3><a th:href="@{/listings/{id}(id=${listing.id})}" href="product.html" th:text="${listing.model.brand} + ' ' + ${listing.model.modelName} + ' · ' + ${listing.storageGb} + 'GB'">iPhone 13 · 128GB</a></h3>
+								<p class="phone-meta" th:text="${listing.colour} + ' · Unlocked'">Midnight · Unlocked</p>
+								<div class="card-bottom"><strong th:text="'£' + ${listing.price}">£329</strong><span>Buy now</span></div>
+							</div>
+						</article>
+
+						<!-- Shown only when the search returns nothing -->
+						<p th:if="${#lists.isEmpty(listings)}">No phones match your search yet.</p>
+
+					</div>
+				</section>
+			</div>
+		</div>
+	</main>
+	<footer th:replace="~{fragments/footer :: siteFooter}"></footer>
+</body>
+</html>
