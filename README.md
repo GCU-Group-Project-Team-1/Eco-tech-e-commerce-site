@@ -56,7 +56,7 @@ EDITING THE HTML
 - If you add a column or table, tell me so I can update the Java.
 
 PHONE IMAGES
-Each phone model can have a photo in phone_model.image_url. Browse and product pages show it,
+  The files are in src/main/resources/static/CSS/phone_images/ (WebConfig maps /images/phones/ to that folder).Browse and product pages show it,
 and fall back to the placeholder photo when it's empty.
 
 CODE LAYOUT (src/main/java/.../eco_tech_e_commerce_site)
