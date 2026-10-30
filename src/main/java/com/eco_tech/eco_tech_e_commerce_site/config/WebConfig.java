@@ -12,5 +12,8 @@ public class WebConfig implements WebMvcConfigurer {
     public void addResourceHandlers(ResourceHandlerRegistry registry) {
         registry.addResourceHandler("/images/**")
                 .addResourceLocations("classpath:/static/CSS/phone_images/");
+
+        registry.addResourceHandler("/css/**")
+                .addResourceLocations("classpath:/static/CSS/");
     }
 }
