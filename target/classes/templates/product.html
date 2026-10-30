@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<title th:text="${listing.model.brand} + ' ' + ${listing.model.modelName} + ' | Eco-Tech'">iPhone 13 | Eco-Tech</title>
+	<link rel="stylesheet" href="../static/css/style.css" th:href="@{/css/style.css}">
+</head>
+<body>
+	<header th:replace="~{fragments/header :: siteHeader('browse')}"></header>
+	<main class="content-wrap product-layout">
+		<section class="product-gallery" aria-label="Phone photos"><img th:src="${listing.model.imageUrl != null} ? ${listing.model.imageUrl} : 'https://images.unsplash.com/photo-1598327105666-5b89351aff97?auto=format&fit=crop&w=1100&q=85'" th:alt="${listing.model.brand} + ' ' + ${listing.model.modelName}" src="https://images.unsplash.com/photo-1598327105666-5b89351aff97?auto=format&fit=crop&w=1100&q=85" alt="Phone front and back"></section>
+		<section class="product-detail" aria-labelledby="product-title">
+			<p class="eyebrow" th:text="'LISTED BY ' + ${#strings.toUpperCase(listing.seller.displayName)}">LISTED BY JAMIE</p>
+			<h1 id="product-title"><span th:text="${listing.model.brand} + ' ' + ${listing.model.modelName}">iPhone 13</span><br><em th:text="${listing.storageGb} + 'GB, ' + ${listing.colour}">128GB, Midnight</em></h1>
+			<p class="phone-meta" th:text="'Unlocked · Battery health ' + ${listing.batteryHealthPct} + '% · Listed ' + ${#temporals.format(listing.createdAt, 'd MMM yyyy')}">Unlocked · Battery health 89% · Listed 2 days ago</p>
+			<div class="price-line"><strong th:text="'£' + ${listing.price}">£329</strong><span class="muted">Buy now</span></div>
+			<div class="score-pair">
+				<div class="score-box"><strong><span th:text="${#numbers.formatDecimal(listing.grade.points, 1, 0)}">86</span><span class="muted">/100</span></strong><span th:text="'Condition score · ' + ${listing.grade.name}">Condition score · Very good</span></div>
+				<div class="score-box"><strong><span th:text="${listing.score != null} ? ${listing.score.totalPts} : '–'">88</span><span class="muted">/100</span></strong><span>Sustainability score</span></div>
+			</div>
+			<p th:text="${listing.notes != null} ? ${listing.notes} : 'The seller has not added a description.'">Carefully used, fully tested and factory reset.</p>
+			<div class="purchase-box">
+				<a class="button" th:if="${canBuy}" th:href="@{/checkout(listing=${listing.id})}" href="/checkout">Buy now · £<span th:text="${listing.price}">329</span> <span aria-hidden="true">&rarr;</span></a>
+				<p class="notice" th:if="${notice != null}" th:text="${notice}">This phone has been sold.</p>
+				<span class="form-note" th:if="${canBuy}">You need to be logged in to buy.</span>
+			</div>
+			<h2 style="margin-top:34px" th:if="${listing.score != null}">How the sustainability score adds up</h2>
+			<table class="supply-table" th:if="${listing.score != null}">
+				<thead><tr><th>Factor</th><th>Points</th></tr></thead>
+				<tbody>
+					<tr><td>Battery health</td><td th:text="${listing.score.batteryPts}">20</td></tr>
+					<tr><td>Condition</td><td th:text="${listing.score.conditionPts}">30</td></tr>
+					<tr><td>Original box / plastic-free packaging</td><td th:text="${listing.score.packagingPts}">5</td></tr>
+					<tr><td>Charger included</td><td th:text="${listing.score.chargerPts}">5</td></tr>
+					<tr><td><strong>Total</strong></td><td><strong th:text="${listing.score.totalPts}">60</strong></td></tr>
+				</tbody>
+			</table>
+			<h2 style="margin-top:34px">About this phone</h2>
+			<table class="supply-table">
+				<tbody>
+					<tr th:if="${listing.model.os != null}"><td>Operating system</td><td th:text="${listing.model.os}">iOS 15</td></tr>
+					<tr th:if="${listing.model.displaySizeIn != null}"><td>Display</td><td th:text="${listing.model.displaySizeIn} + ' inch ' + (${listing.model.displayType} ?: '')">6.1 inch OLED</td></tr>
+					<tr th:if="${listing.model.chipset != null}"><td>Chipset</td><td th:text="${listing.model.chipset}">Apple A15</td></tr>
+					<tr th:if="${listing.model.ramOptions != null}"><td>RAM</td><td th:text="${listing.model.ramOptions}">4GB</td></tr>
+					<tr th:if="${listing.model.batteryMah != null}"><td>Battery</td><td th:text="${listing.model.batteryMah} + ' mAh'">3240 mAh</td></tr>
+					<tr th:if="${listing.model.weightG != null}"><td>Weight</td><td th:text="${listing.model.weightG} + ' g'">174 g</td></tr>
+					<tr th:if="${listing.model.repairabilityIndex != null}"><td>Repairability index</td><td th:text="${listing.model.repairabilityIndex}">7.0</td></tr>
+					<tr th:if="${listing.model.energyClass != null}"><td>Energy class</td><td th:text="${listing.model.energyClass}">A</td></tr>
+					<tr><td>NFC</td><td th:text="${listing.model.nfc} ? 'Yes' : 'No'">Yes</td></tr>
+				</tbody>
+			</table>
+		</section>
+	</main>
+	<footer th:replace="~{fragments/footer :: siteFooter}"></footer>
+</body>
+</html>

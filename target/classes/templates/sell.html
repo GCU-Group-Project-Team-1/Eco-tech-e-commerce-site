@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<title>Sell a phone | Eco-Tech</title>
+	<link rel="stylesheet" href="../static/css/style.css" th:href="@{/css/style.css}">
+</head>
+<body>
+	<header th:replace="~{fragments/header :: siteHeader('sell')}"></header>
+	<main>
+		<section class="page-hero"><div class="wrap"><p class="eyebrow">KEEP GOOD TECH IN MOTION</p><h1>Give your phone<br><em>a good next chapter.</em></h1><p>Tell its story, show its condition and set your price.</p></div></section>
+		<div class="content-wrap">
+			<p class="notice" th:if="${error}" th:text="${error}">Enter a colour.</p>
+			<form class="form-panel" th:action="@{/listings}" action="/listings" method="post"><h2>Phone details</h2><div class="form-grid">
+				<div class="field field-full"><label for="model">Phone</label>
+					<select id="model" name="modelId" required>
+						<option value="">Choose your phone</option>
+						<option th:each="m : ${models}" th:value="${m.id}" th:text="${m.brand} + ' ' + ${m.modelName}">Apple iPhone 13</option>
+					</select></div>
+				<div class="field"><label for="storage">Storage</label>
+					<select id="storage" name="storageGb" required>
+						<option value="">Choose storage</option>
+						<option value="64">64GB</option><option value="128">128GB</option><option value="256">256GB</option><option value="512">512GB</option><option value="1024">1TB</option>
+					</select></div>
+				<div class="field"><label for="colour">Colour</label><input id="colour" name="colour" maxlength="30" placeholder="e.g. Midnight" required></div>
+				<div class="field"><label for="condition">Overall condition</label>
+					<select id="condition" name="gradeId" required>
+						<option value="">Choose condition</option>
+						<option th:each="g : ${grades}" th:value="${g.id}" th:text="${g.name}">Excellent</option>
+					</select></div>
+				<div class="field"><label for="battery">Battery health (%)</label><input id="battery" name="battery" type="number" min="1" max="100" placeholder="89" required></div>
+				<div class="field"><label for="price">Price (£)</label><input id="price" name="price" type="number" min="1" step="0.01" placeholder="250" required></div>
+				<div class="field field-full"><label for="description">Description</label><textarea id="description" name="notes" maxlength="2000" placeholder="How has the phone been used? What is included?"></textarea></div>
+			</div><p class="notice" style="margin-top:18px">Where the parts come from is worked out from the phone model, so you don't need to fill that in.</p><div class="form-actions"><button class="button" type="submit">Publish listing <span aria-hidden="true">&rarr;</span></button></div></form>
+		</div>
+	</main>
+	<footer th:replace="~{fragments/footer :: siteFooter}"></footer>
+</body>
+</html>

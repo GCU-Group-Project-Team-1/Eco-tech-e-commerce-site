@@ -493,7 +493,32 @@ p {
 }
 
 .browse-results .phone-grid {
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: 16px;
+}
+
+/* Browse cards: phone images are small, so this prevents resolutions from being blurry */
+
+.browse-results .phone-card {
+  background-color: #ffffff;
+}
+
+.browse-results .phone-image {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 240px;
+  padding: 12px;
+  background-color: #ffffff;
+  border-bottom: 1px solid var(--border);
+}
+
+.browse-results .phone-image img {
+  width: auto;
+  height: auto;
+  max-width: 160px;
+  max-height: 212px;
+  object-fit: contain;
 }
 
 .result-heading {
@@ -512,18 +537,23 @@ p {
 
 .product-gallery {
   width: 55%;
-}
-
-.product-gallery img {
-  width: 100%;
-  height: 120px;
-  object-fit: cover;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  align-self: flex-start;
+  min-height: 360px;
+  padding: 30px;
+  background-color: #ffffff;
+  border: 1px solid var(--border);
   border-radius: 6px;
 }
 
-.product-gallery img:first-child {
-  height: 350px;
-  margin-bottom: 10px;
+/* one photo to be kept close to its real size, so it stays sharp */
+
+.product-gallery img {
+  width: auto;
+  height: 265px;
+  object-fit: contain;
 }
 
 .product-detail {
