@@ -10,7 +10,7 @@ public class WebConfig implements WebMvcConfigurer {
 
     @Override
     public void addResourceHandlers(ResourceHandlerRegistry registry) {
-        registry.addResourceHandler("/images/**")
+        registry.addResourceHandler("/images/phones/**")
                 .addResourceLocations("classpath:/static/CSS/phone_images/");
 
         registry.addResourceHandler("/css/**")
