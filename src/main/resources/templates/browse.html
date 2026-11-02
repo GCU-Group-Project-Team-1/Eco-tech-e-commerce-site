@@ -13,22 +13,22 @@
 		<div class="content-wrap">
 
 			<!-- CHANGED: action now points at the controller; input names match @RequestParam names -->
-			<form class="search-toolbar" th:action="@{/listings}" action="#results" method="get">
-				<div class="field"><label for="query">Search phones</label><input class="search-input" id="query" name="keyword" placeholder="Try iPhone 13 or Pixel"></div>
+			<form id="search-form" class="search-toolbar" th:action="@{/listings}" action="#results" method="get">
+				<div class="field"><label for="query">Search phones</label><input class="search-input" id="query" name="keyword" placeholder="Try iPhone 13 or Pixel" th:value="${keyword}"></div>
 				<div class="field"><label for="brand">Brand</label>
 					<select id="brand" name="brand">
 						<option value="">All brands</option>
-						<option value="Apple">Apple</option>
-						<option value="Google">Google</option>
-						<option value="Samsung">Samsung</option>
+						<option value="Apple" th:selected="${brand == 'Apple'}">Apple</option>
+						<option value="Google" th:selected="${brand == 'Google'}">Google</option>
+						<option value="Samsung" th:selected="${brand == 'Samsung'}">Samsung</option>
 					</select>
 				</div>
 				<div class="field"><label for="price">Max price</label>
 					<select id="price" name="maxPrice">
 						<option value="">Any price</option>
-						<option value="200">£200</option>
-						<option value="350">£350</option>
-						<option value="500">£500</option>
+						<option value="200" th:selected="${maxPrice == '200'}">£200</option>
+						<option value="350" th:selected="${maxPrice == '350'}">£350</option>
+						<option value="500" th:selected="${maxPrice == '500'}">£500</option>
 					</select>
 				</div>
 				<button class="button" type="submit">Search</button>
@@ -42,10 +42,13 @@
 						<!-- CHANGED: count comes from the list size -->
 						<h2 id="results-title">Phones for a second life <span class="muted" th:text="'(' + ${#lists.size(listings)} + ')'">(24)</span></h2>
 						<label class="muted" for="sort">Sort
-							<select id="sort" name="sort">
-								<option>Recommended</option>
-								<option>Price: low to high</option>
-								<option>Eco score: high to low</option>
+							<!-- lives outside the form, but form="search-form" makes it part of it,
+							     so changing it keeps the search, brand and price -->
+							<select id="sort" name="sort" form="search-form" onchange="this.form.submit()">
+								<option value="" th:selected="${sort == null or sort == ''}">Newest first</option>
+								<option value="price-low" th:selected="${sort == 'price-low'}">Price: low to high</option>
+								<option value="price-high" th:selected="${sort == 'price-high'}">Price: high to low</option>
+								<option value="eco" th:selected="${sort == 'eco'}">Eco score: high to low</option>
 							</select>
 						</label>
 					</div>
@@ -55,9 +58,8 @@
 						<!-- CHANGED: ONE card, repeated for every listing. The other three hardcoded cards are deleted. -->
 						<article class="phone-card" th:each="listing : ${listings}">
 							<a class="phone-image image-cream" th:href="@{/listings/{id}(id=${listing.id})}" href="product.html">
-								<!-- Uses the phone model's image_url, or the placeholder photo if the model has none yet -->
+								<!-- No image column in the database yet, so every card uses the same placeholder photo -->
 								<img th:alt="${listing.model.modelName}"
-								     th:src="${listing.model.imageUrl != null} ? ${listing.model.imageUrl} : 'https://images.unsplash.com/photo-1598327105666-5b89351aff97?auto=format&fit=crop&w=750&q=80'"
 								     src="https://images.unsplash.com/photo-1598327105666-5b89351aff97?auto=format&fit=crop&w=750&q=80" alt="Phone">
 							</a>
 							<div class="phone-card-body">

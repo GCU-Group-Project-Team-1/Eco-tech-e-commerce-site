@@ -19,14 +19,21 @@ public class ListingController {
         this.listingService = listingService;
     }
 
-    // /listings or /listings?keyword=pixel&brand=Google&maxPrice=300
+    // /listings or /listings?keyword=pixel&brand=Google&maxPrice=300&sort=price-low
     @GetMapping
     public String showListings(@RequestParam(required = false) String keyword,
                                @RequestParam(required = false) String brand,
                                @RequestParam(required = false) BigDecimal maxPrice,
+                               @RequestParam(required = false) String sort,
                                Model model) {
 
-        model.addAttribute("listings", listingService.search(keyword, brand, maxPrice));
+        model.addAttribute("listings", listingService.search(keyword, brand, maxPrice, sort));
+
+        // send the choices back so the form still shows what was picked
+        model.addAttribute("keyword", keyword);
+        model.addAttribute("brand", brand);
+        model.addAttribute("maxPrice", maxPrice == null ? "" : maxPrice.toPlainString());
+        model.addAttribute("sort", sort);
         return "browse";
     }
 
