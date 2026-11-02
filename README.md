@@ -56,8 +56,7 @@ EDITING THE HTML
 - If you add a column or table, tell me so I can update the Java.
 
 PHONE IMAGES
-Each phone model can have a photo in phone_model.image_url. Browse and product pages show it,
-and fall back to the placeholder photo when it's empty.
+  The files are in src/main/resources/static/images/phones Browse and product pages show it.
 
 CODE LAYOUT (src/main/java/.../eco_tech_e_commerce_site)
 controller/ = the URLs, service/ = the logic and SQL, model/ = data classes,

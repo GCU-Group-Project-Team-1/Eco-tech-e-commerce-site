@@ -9,7 +9,7 @@
 <body>
 	<header th:replace="~{fragments/header :: siteHeader('browse')}"></header>
 	<main class="content-wrap product-layout">
-		<section class="product-gallery" aria-label="Phone photos"><img th:src="${listing.model.imageUrl != null} ? ${listing.model.imageUrl} : 'https://images.unsplash.com/photo-1598327105666-5b89351aff97?auto=format&fit=crop&w=1100&q=85'" th:alt="${listing.model.brand} + ' ' + ${listing.model.modelName}" src="https://images.unsplash.com/photo-1598327105666-5b89351aff97?auto=format&fit=crop&w=1100&q=85" alt="Phone front and back"><img src="https://images.unsplash.com/photo-1592750475338-74b7b21085ab?auto=format&fit=crop&w=650&q=80" alt="Close-up of the phone camera"><img src="https://images.unsplash.com/photo-1603891128711-11b4b03bb138?auto=format&fit=crop&w=650&q=80" alt="Phone screen"></section>
+		<section class="product-gallery" aria-label="Phone photos"><img th:src="${listing.model.imageUrl != null} ? ${listing.model.imageUrl} : 'https://images.unsplash.com/photo-1598327105666-5b89351aff97?auto=format&fit=crop&w=1100&q=85'" th:alt="${listing.model.brand} + ' ' + ${listing.model.modelName}" src="https://images.unsplash.com/photo-1598327105666-5b89351aff97?auto=format&fit=crop&w=1100&q=85" alt="Phone front and back"></section>
 		<section class="product-detail" aria-labelledby="product-title">
 			<p class="eyebrow" th:text="'LISTED BY ' + ${#strings.toUpperCase(listing.seller.displayName)}">LISTED BY JAMIE</p>
 			<h1 id="product-title"><span th:text="${listing.model.brand} + ' ' + ${listing.model.modelName}">iPhone 13</span><br><em th:text="${listing.storageGb} + 'GB, ' + ${listing.colour}">128GB, Midnight</em></h1>
