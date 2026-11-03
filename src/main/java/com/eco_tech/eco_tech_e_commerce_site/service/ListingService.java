@@ -20,7 +20,7 @@ public class ListingService {
     private static final String LISTING_SELECT = """
             SELECT pl.listing_id, pl.seller_id, pl.price, pl.colour, pl.storage_gb,
                    pl.battery_health_pct, pl.notes, pl.status, pl.created_at,
-                   pm.model_id, pm.brand, pm.model_name, pm.image_url,
+                   pm.model_id, pm.brand, pm.model_name,
                    cg.grade_id, cg.name AS grade_name, cg.points AS grade_points,
                    ls.total_pts, ls.battery_pts, ls.condition_pts, ls.packaging_pts, ls.charger_pts
             FROM phone_listing pl
@@ -29,9 +29,17 @@ public class ListingService {
             LEFT JOIN listing_scores ls ON ls.listing_id = pl.listing_id
             """;
 
+    // the only ORDER BY text that ever reaches the sql comes from this list
+    // (never paste what the browser sends straight into a query)
+    private static final String DEFAULT_SORT = "pl.listing_id DESC";
+    private static final Map<String, String> SORTS = Map.of(
+            "price-low", "pl.price ASC, pl.listing_id DESC",
+            "price-high", "pl.price DESC, pl.listing_id DESC",
+            "eco", "ls.total_pts DESC, pl.listing_id DESC");
+
     // ---------- reading ----------
 
-    public List<Listing> search(String keyword, String brand, BigDecimal maxPrice) {
+    public List<Listing> search(String keyword, String brand, BigDecimal maxPrice, String sort) {
         StringBuilder sql = new StringBuilder(LISTING_SELECT).append(" WHERE pl.status = 'active'");
         List<Object> params = new ArrayList<>();
 
@@ -49,7 +57,7 @@ public class ListingService {
             sql.append(" AND pl.price <= ?");
             params.add(maxPrice);
         }
-        sql.append(" ORDER BY pl.listing_id DESC");
+        sql.append(" ORDER BY ").append(orderBy(sort));
 
         return toListings(Sql.run(() -> DBManager.query(sql.toString(), params.toArray())));
     }
@@ -176,7 +184,6 @@ public class ListingService {
         model.setId(Sql.toInt(row.get("model_id")));
         model.setBrand((String) row.get("brand"));
         model.setModelName((String) row.get("model_name"));
-        model.setImageUrl((String) row.get("image_url"));
         listing.setModel(model);
 
         ConditionGrade grade = new ConditionGrade();
@@ -230,6 +237,12 @@ public class ListingService {
             model.setEnergyClass(row.get("energy_class") == null ? null : row.get("energy_class").toString());
             model.setNfc(Sql.toBool(row.get("nfc")));
         }
+    }
+
+    // missing or unknown sort = newest first
+    private String orderBy(String sort) {
+        if (sort == null) return DEFAULT_SORT;
+        return SORTS.getOrDefault(sort.trim(), DEFAULT_SORT);
     }
 
     private boolean hasText(String value) {
