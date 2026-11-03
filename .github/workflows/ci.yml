@@ -1,0 +1,74 @@
+name: CI
+
+# runs on every pull request, and on every push to main
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+# a newer push to the same branch cancels the older run
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Get the code
+        uses: actions/checkout@v4
+
+      - name: Set up Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+
+      # compiles everything, runs the unit tests, and builds the jar
+      - name: Build and run the unit tests
+        run: mvn -B -ntp verify
+
+      - name: Keep the test reports if something failed
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-reports
+          path: target/surefire-reports
+          if-no-files-found: ignore
+
+      # starts the built jar and checks the pages that don't need a database.
+      # this runs on Linux, which treats static/CSS and static/css as different
+      # folders, so it also catches a wrongly capitalised folder name.
+      - name: Start the site and check the pages load
+        run: |
+          java -jar target/*.jar > app.log 2>&1 &
+          APP_PID=$!
+
+          # give it up to a minute to start
+          for i in $(seq 1 30); do
+            if curl -sf -o /dev/null http://localhost:8080/about; then break; fi
+            sleep 2
+          done
+
+          status=0
+          for path in / /about /help /impact /login /signup /css/style.css; do
+            if curl -sf -o /dev/null "http://localhost:8080$path"; then
+              echo "ok    $path"
+            else
+              echo "FAIL  $path"
+              status=1
+            fi
+          done
+
+          kill $APP_PID || true
+          if [ $status -ne 0 ]; then
+            echo "---- app log ----"
+            cat app.log
+          fi
+          exit $status
