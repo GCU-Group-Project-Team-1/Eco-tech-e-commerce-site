@@ -1,0 +1,8 @@
+# maven build output - rebuild every time you run the app
+target/
+
+# editory and os clutter
+.idea/
+*.iml
+.DS_Store
+.vscode/
