@@ -20,7 +20,7 @@ public class ListingService {
     private static final String LISTING_SELECT = """
             SELECT pl.listing_id, pl.seller_id, pl.price, pl.colour, pl.storage_gb,
                    pl.battery_health_pct, pl.notes, pl.status, pl.created_at,
-                   pm.model_id, pm.brand, pm.model_name,
+                   pm.model_id, pm.brand, pm.model_name, pm.image_url,
                    cg.grade_id, cg.name AS grade_name, cg.points AS grade_points,
                    ls.total_pts, ls.battery_pts, ls.condition_pts, ls.packaging_pts, ls.charger_pts
             FROM phone_listing pl
@@ -184,6 +184,7 @@ public class ListingService {
         model.setId(Sql.toInt(row.get("model_id")));
         model.setBrand((String) row.get("brand"));
         model.setModelName((String) row.get("model_name"));
+	model.setImageUrl((String) row.get("image_url"));
         listing.setModel(model);
 
         ConditionGrade grade = new ConditionGrade();
