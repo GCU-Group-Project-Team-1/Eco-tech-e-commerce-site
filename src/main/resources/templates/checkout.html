@@ -16,7 +16,7 @@
 			<div class="product-layout" style="padding-top:0;grid-template-columns:1.2fr .8fr" th:if="${listing != null and (error == null)}">
 				<section>
 					<h2>Delivery details</h2>
-					<form class="form-panel" th:action="@{/checkout}" action="/checkout" method="post">
+					<form class="form-panel" th:action="@{/checkout/stripe}" action="/checkout/stripe" method="post">
 						<input type="hidden" name="listingId" th:value="${listing.id}">
 						<div class="form-grid">
 							<div class="field"><label for="first-name">First name</label><input id="first-name" name="firstName" autocomplete="given-name" required></div>
@@ -26,8 +26,8 @@
 							<div class="field"><label for="postcode">Postcode</label><input id="postcode" name="postcode" autocomplete="postal-code" required></div>
 							<div class="field field-full"><label for="email">Email for updates</label><input id="email" name="email" type="email" autocomplete="email" required></div>
 						</div>
-						<p class="form-note" style="margin-top:17px">Payment isn't connected yet, so no money is taken.</p>
-						<button class="button" type="submit" style="margin-top:8px">Confirm order <span aria-hidden="true">&rarr;</span></button>
+						<p class="form-note" style="margin-top:17px">You'll pay securely on Stripe's page next. We never see your card details.</p>
+						<button class="button" type="submit" style="margin-top:8px">Pay with Stripe <span aria-hidden="true">&rarr;</span></button>
 					</form>
 				</section>
 				<aside>
