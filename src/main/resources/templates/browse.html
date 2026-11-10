@@ -18,9 +18,20 @@
 				<div class="field"><label for="brand">Brand</label>
 					<select id="brand" name="brand">
 						<option value="">All brands</option>
-						<option value="Apple" th:selected="${brand == 'Apple'}">Apple</option>
-						<option value="Google" th:selected="${brand == 'Google'}">Google</option>
-						<option value="Samsung" th:selected="${brand == 'Samsung'}">Samsung</option>
+						
+<option value="Apple" th:selected="${brand == 'Apple'}">Apple</option>
+<option value="Google" th:selected="${brand == 'Google'}">Google</option>
+<option value="Samsung" th:selected="${brand == 'Samsung'}">Samsung</option>
+<option value="Huawei" th:selected="${brand == 'Huawei'}">Huawei</option>
+<option value="Xiaomi" th:selected="${brand == 'Xiaomi'}">Xiaomi</option>
+<option value="OnePlus" th:selected="${brand == 'OnePlus'}">OnePlus</option>
+<option value="Oppo" th:selected="${brand == 'Oppo'}">Oppo</option>
+<option value="Motorola" th:selected="${brand == 'Motorola'}">Motorola</option>
+<option value="Nokia" th:selected="${brand == 'Nokia'}">Nokia</option>
+<option value="Other" th:selected="${brand == 'Other'}">Other</option>
+
+						
+  
 					</select>
 				</div>
 				<div class="field"><label for="price">Max price</label>
