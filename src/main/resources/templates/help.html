@@ -19,24 +19,25 @@
 			<section aria-labelledby="contact-title">
 				<p class="eyebrow">SEND US A NOTE</p>
 				<h2 id="contact-title">Contact the team</h2>
-				<form class="form-panel" action="#" method="post">
+				<p class="notice" th:if="${sentName}" th:text="'Thanks, ' + ${sentName} + '. This form is a prototype, so your message hasn\'t been sent anywhere yet.'">Thanks, Alex. This form is a prototype, so your message hasn't been sent anywhere yet.</p>
+				<form class="form-panel" action="/help#contact-title" method="post" novalidate>
 					<div class="form-grid">
-						<div class="field"><label for="name">Your name</label><input id="name" name="name" autocomplete="name" required></div>
-						<div class="field"><label for="email">Email address</label><input id="email" name="email" type="email" autocomplete="email" required></div>
-						<div class="field field-full">
+						<div class="field" th:classappend="${fieldErrors?.get('name') != null} ? 'has-error'"><label for="name">Your name</label><input id="name" name="name" autocomplete="name" maxlength="60" th:value="${form?.get('name')}" required><p class="field-error" th:if="${fieldErrors?.get('name') != null}" th:text="${fieldErrors.get('name')}">Error</p></div>
+						<div class="field" th:classappend="${fieldErrors?.get('email') != null} ? 'has-error'"><label for="email">Email address</label><input id="email" name="email" type="email" autocomplete="email" maxlength="255" th:value="${form?.get('email')}" required><p class="field-error" th:if="${fieldErrors?.get('email') != null}" th:text="${fieldErrors.get('email')}">Error</p></div>
+						<div class="field field-full" th:classappend="${fieldErrors?.get('topic') != null} ? 'has-error'">
 							<label for="topic">What can we help with?</label>
 							<select id="topic" name="topic">
-								<option>Buying a phone</option>
-
-								<option>Selling a phone</option>
-								<option>Payment or order</option>
-								<option>Something else</option>
+								<option th:selected="${form?.get('topic') == 'Buying a phone'}">Buying a phone</option>
+								<option th:selected="${form?.get('topic') == 'Selling a phone'}">Selling a phone</option>
+								<option th:selected="${form?.get('topic') == 'Payment or order'}">Payment or order</option>
+								<option th:selected="${form?.get('topic') == 'Something else'}">Something else</option>
 							</select>
+							<p class="field-error" th:if="${fieldErrors?.get('topic') != null}" th:text="${fieldErrors.get('topic')}">Error</p>
 						</div>
-						<div class="field field-full"><label for="message">Message</label><textarea id="message" name="message" placeholder="Include an order reference if you have one." required></textarea></div>
+						<div class="field field-full" th:classappend="${fieldErrors?.get('message') != null} ? 'has-error'"><label for="message">Message</label><textarea id="message" name="message" maxlength="2000" placeholder="Include an order reference if you have one." th:text="${form?.get('message')}" required></textarea><p class="field-error" th:if="${fieldErrors?.get('message') != null}" th:text="${fieldErrors.get('message')}">Error</p></div>
 					</div>
 					<button class="button" type="submit" style="margin-top:20px">Send message <span aria-hidden="true">&rarr;</span></button>
-					<p class="form-note" style="margin:12px 0 0">Contact form is a static UI starter and will not send yet.</p>
+					<p class="form-note" style="margin:12px 0 0">This form checks your details but doesn't send messages yet.</p>
 				</form>
 				<p class="muted" style="margin-top:20px">Typical response time: 1–2 working days<br>For account access, <a class="quiet-link" href="/login">log in</a> first.</p>
 			</section>
