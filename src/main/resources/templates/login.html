@@ -7,19 +7,7 @@
 	<link rel="stylesheet" href="../static/css/style.css" th:href="@{/css/style.css}">
 </head>
 <body>
-	<header class="site-header">
-		<a class="brand" href="/" aria-label="Eco-Tech home"><span class="brand-mark" aria-hidden="true">E</span><span>Eco-Tech</span></a>
-		<nav class="main-nav" aria-label="Main navigation">
-			<a href="/">Home</a>
-			<a href="/listings">Browse phones</a>
-			<a href="/listings/new">Sell a phone</a>
-			<a href="/impact">Our impact</a>
-		</nav>
-		<div class="header-actions">
-			<a class="login-link" href="/login" aria-current="page">Log in</a>
-			<a class="button button-small" href="/signup">Join free</a>
-		</div>
-	</header>
+	<header th:replace="~{fragments/header :: siteHeader('')}"></header>
 	<main class="auth-layout login-layout">
 		<aside class="auth-aside"><p class="eyebrow">GOOD TO HAVE YOU BACK</p><h1>Your next<br>chapter <em>starts here.</em></h1><p>Pick up where you left off: check your listings or find your next phone.</p><a class="quiet-link" href="/listings">Explore the latest listings &rarr;</a></aside>
 		<section aria-labelledby="login-title"><p class="eyebrow">YOUR ECO-TECH ACCOUNT</p><h2 id="login-title">Log in</h2><p class="muted">Welcome back. Enter your details to continue.</p>
@@ -33,14 +21,6 @@
 			</form>
 		</section>
 	</main>
-	<footer class="site-footer">
-		<a class="brand" href="/" aria-label="Eco-Tech home"><span class="brand-mark" aria-hidden="true">E</span><span>Eco-Tech</span></a>
-		<nav aria-label="Footer navigation">
-			<a href="/about">About</a>
-			<a href="/impact">Sustainability</a>
-			<a href="/help">Help &amp; contact</a>
-		</nav>
-		<span>Better tech, kept in motion.</span>
-	</footer>
+	<footer th:replace="~{fragments/footer :: siteFooter}"></footer>
 </body>
 </html>

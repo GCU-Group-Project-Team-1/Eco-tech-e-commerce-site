@@ -286,23 +286,29 @@ p {
 
 .phone-card {
   border: 1px solid var(--border);
-  border-radius: 6px;
-  overflow: hidden;
-}
-
-.phone-image {
-  display: block;
-  height: 220px;
-  background-color: var(--light);
   border-radius: 14px;
   overflow: hidden;
 }
 
+/* The card clips the image corners, so the image itself has no radius.
+   (Two different radii here were leaving visible lines in the top corners.) */
+.phone-image {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 220px;
+  background-color: #ffffff;
+  border-radius: 0;
+  overflow: hidden;
+}
+
+/* Product photos are small, so show them whole rather than stretching/cropping */
 .phone-image img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  border-radius: inherit;
+  width: auto;
+  height: auto;
+  max-width: 160px;
+  max-height: 212px;
+  object-fit: contain;
 }
 
 .phone-card-body {
