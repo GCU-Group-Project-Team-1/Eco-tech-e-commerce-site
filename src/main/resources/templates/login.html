@@ -8,8 +8,8 @@
 </head>
 <body>
 	<header th:replace="~{fragments/header :: siteHeader('')}"></header>
-	<main class="auth-layout">
-		<aside class="auth-aside"><p class="eyebrow">GOOD TO HAVE YOU BACK</p><h1>Your next<br>chapter <em>starts here.</em></h1><p>Pick up where you left off: check your listings or find your next phone.</p><a class="quiet-link" style="color:#dce99a" href="/listings">Explore the latest listings &rarr;</a></aside>
+	<main class="auth-layout login-layout">
+		<aside class="auth-aside"><p class="eyebrow">GOOD TO HAVE YOU BACK</p><h1>Your next<br>chapter <em>starts here.</em></h1><p>Pick up where you left off: check your listings or find your next phone.</p><a class="quiet-link" href="/listings">Explore the latest listings &rarr;</a></aside>
 		<section aria-labelledby="login-title"><p class="eyebrow">YOUR ECO-TECH ACCOUNT</p><h2 id="login-title">Log in</h2><p class="muted">Welcome back. Enter your details to continue.</p>
 			<p class="notice" th:if="${error}" th:text="${error}">Wrong email or password.</p>
 			<form class="form-panel" th:action="@{/login}" action="/login" method="post">

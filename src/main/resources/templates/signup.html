@@ -8,7 +8,7 @@
 </head>
 <body>
 	<header th:replace="~{fragments/header :: siteHeader('')}"></header>
-	<main class="auth-layout">
+	<main class="auth-layout login-layout signup-layout">
 		<aside class="auth-aside"><p class="eyebrow">A BETTER WAY TO BUY TECH</p><h1>Good tech<br>keeps <em>going.</em></h1><p>Join a community giving quality phones a second life, and making better choices easier.</p><span class="muted">Your account is free. Your impact adds up.</span></aside>
 		<section aria-labelledby="signup-title"><p class="eyebrow">WELCOME ABOARD</p><h2 id="signup-title">Create your account</h2><p class="muted">Start buying and selling in minutes.</p>
 			<p class="notice" th:if="${error}" th:text="${error}">That email is already registered.</p>
