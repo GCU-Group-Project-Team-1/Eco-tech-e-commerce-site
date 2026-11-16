@@ -473,6 +473,11 @@ p {
   color: #000000;
 }
 
+.signup-layout .auth-aside .eyebrow,
+.signup-layout .auth-aside h1 em {
+  color: var(--green);
+}
+
 .auth-layout .form-panel {
   width: 60%;
 }
