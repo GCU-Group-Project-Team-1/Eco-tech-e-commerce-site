@@ -2,9 +2,12 @@ package com.eco_tech.eco_tech_e_commerce_site.controller;
 
 import com.eco_tech.eco_tech_e_commerce_site.model.User;
 import com.eco_tech.eco_tech_e_commerce_site.service.AuthService;
+import com.eco_tech.eco_tech_e_commerce_site.service.ValidationException;
 import jakarta.servlet.http.HttpSession;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+
+import java.util.Map;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
@@ -109,5 +112,25 @@ class AuthControllerTest {
                 .andReturn();
 
         assertThat(result.getRequest().getSession(false)).isNull();
+    }
+
+    // ---------- one message per field ----------
+
+    @Test
+    void badSignupFieldsAreSentBackOneMessageEach() throws Exception {
+        when(authService.signUp("Alex", "nope", "short", "short"))
+                .thenThrow(new ValidationException(Map.of(
+                        "email", "Enter a valid email address.",
+                        "password", "Your password needs at least 8 characters.")));
+
+        mockMvc.perform(post("/signup")
+                        .param("displayName", "Alex").param("email", "nope")
+                        .param("password", "short").param("confirmPassword", "short"))
+                .andExpect(view().name("signup"))
+                .andExpect(model().attribute("fieldErrors", Map.of(
+                        "email", "Enter a valid email address.",
+                        "password", "Your password needs at least 8 characters.")))
+                .andExpect(model().attributeDoesNotExist("error"))
+                .andExpect(model().attribute("displayName", "Alex"));
     }
 }

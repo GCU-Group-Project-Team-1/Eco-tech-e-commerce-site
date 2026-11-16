@@ -2,6 +2,7 @@ package com.eco_tech.eco_tech_e_commerce_site.controller;
 
 import com.eco_tech.eco_tech_e_commerce_site.model.User;
 import com.eco_tech.eco_tech_e_commerce_site.service.AuthService;
+import com.eco_tech.eco_tech_e_commerce_site.service.ValidationException;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -55,6 +56,11 @@ public class AuthController {
             User user = authService.signUp(displayName, email, password, confirmPassword);
             SessionUser.logIn(request, user);
             return "redirect:/account";
+        } catch (ValidationException e) {
+            model.addAttribute("fieldErrors", e.fieldErrors());
+            model.addAttribute("displayName", displayName);
+            model.addAttribute("email", email);
+            return "signup";
         } catch (IllegalArgumentException e) {
             model.addAttribute("error", e.getMessage());
             model.addAttribute("displayName", displayName);

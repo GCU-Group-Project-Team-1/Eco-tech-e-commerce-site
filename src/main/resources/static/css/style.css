@@ -438,6 +438,20 @@ p {
   height: 100px;
 }
 
+/* a field the server said is wrong: red border, message underneath */
+.field.has-error input,
+.field.has-error select,
+.field.has-error textarea {
+  border-color: #c0392b;
+  box-shadow: 0 0 0 1px #c0392b;
+}
+
+.field-error {
+  margin: 4px 0 0;
+  color: #c0392b;
+  font-size: 13px;
+}
+
 .form-actions {
   display: flex;
   align-items: center;

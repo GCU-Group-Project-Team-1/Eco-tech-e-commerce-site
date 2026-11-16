@@ -14,7 +14,7 @@
 			<p class="notice" th:if="${error}" th:text="${error}">Wrong email or password.</p>
 			<form class="form-panel" th:action="@{/login}" action="/login" method="post">
 				<div class="form-grid">
-					<div class="field field-full"><label for="email">Email address</label><input id="email" name="email" type="email" autocomplete="email" placeholder="you@example.com" th:value="${email}" required></div>
+					<div class="field field-full"><label for="email">Email address</label><input id="email" name="email" type="email" autocomplete="email" maxlength="255" placeholder="you@example.com" th:value="${email}" required></div>
 					<div class="field field-full"><label for="password">Password</label><input id="password" name="password" type="password" autocomplete="current-password" placeholder="Your password" required></div>
 				</div>
 				<div class="form-actions"><button class="button" type="submit">Log in <span aria-hidden="true">&rarr;</span></button><span class="form-note">New here? <a class="quiet-link" href="/signup">Create an account</a></span></div>

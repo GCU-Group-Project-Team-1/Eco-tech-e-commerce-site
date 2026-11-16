@@ -60,6 +60,21 @@ class AuthServiceTest {
     }
 
     @Test
+    void signUpReportsEveryBadFieldAtOnce() {
+        assertThatThrownBy(() -> authService.signUp(" ", "not-an-email", "short", "different"))
+                .isInstanceOfSatisfying(ValidationException.class, e -> assertThat(e.fieldErrors())
+                        .containsOnlyKeys("displayName", "email", "password", "confirmPassword"));
+    }
+
+    @Test
+    void signUpRejectsAPasswordOver72Characters() {
+        String longPassword = "p".repeat(73);
+        assertThatThrownBy(() -> authService.signUp("Alex", "a@b.com", longPassword, longPassword))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("72");
+    }
+
+    @Test
     void signUpRejectsPasswordsThatDontMatch() {
         assertThatThrownBy(() -> authService.signUp("Alex", "a@b.com", "password1", "password2"))
                 .isInstanceOf(IllegalArgumentException.class)

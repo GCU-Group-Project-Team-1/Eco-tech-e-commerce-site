@@ -361,6 +361,81 @@ class ListingServiceTest {
         assertThat(fake.calls("updateListingStatus")).hasSize(1);
     }
 
+    @Test
+    void createRejectsAColourOver30Characters() {
+        assertThatThrownBy(() -> service.create(1, 1, 1, 128, "x".repeat(31), 90, new BigDecimal("100"), null))
+                .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("colour");
+    }
+
+    @Test
+    void createRejectsAStorageSizeThatIsNotOnTheForm() {
+        assertThatThrownBy(() -> service.create(1, 1, 1, 100, "Blue", 90, new BigDecimal("100"), null))
+                .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("storage");
+    }
+
+    @Test
+    void createRejectsAPriceTooBigForTheDatabase() {
+        assertThatThrownBy(() -> service.create(1, 1, 1, 128, "Blue", 90, new BigDecimal("100000000"), null))
+                .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("price");
+    }
+
+    @Test
+    void createRejectsFractionsOfAPenny() {
+        assertThatThrownBy(() -> service.create(1, 1, 1, 128, "Blue", 90, new BigDecimal("199.999"), null))
+                .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("price");
+    }
+
+    @Test
+    void createAcceptsAPriceWrittenWithExtraZeros() {
+        FakeDb fake = new FakeDb().respond(call ->
+                call.method().equals("query") ? List.of(row("listing_id", 11)) : null);
+
+        try (MockedStatic<DBManager> ignored = fake.install()) {
+            service.create(2, 3, 2, 128, "Blue", 90, new BigDecimal("199.9900"), null);
+        }
+
+        assertThat(fake.calls("createListing")).hasSize(1);
+    }
+
+    @Test
+    void createRejectsADescriptionOver2000Characters() {
+        assertThatThrownBy(() -> service.create(1, 1, 1, 128, "Blue", 90, new BigDecimal("100"), "x".repeat(2001)))
+                .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("description");
+    }
+
+    @Test
+    void createRejectsAPhoneModelThatDoesNotExist() {
+        FakeDb fake = new FakeDb();   // every query comes back empty
+
+        try (MockedStatic<DBManager> ignored = fake.install()) {
+            assertThatThrownBy(() -> service.create(2, 999, 2, 128, "Blue", 90, new BigDecimal("100"), null))
+                    .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("phone");
+        }
+
+        assertThat(fake.calls("createListing")).isEmpty();
+    }
+
+    @Test
+    void createRejectsAConditionThatDoesNotExist() {
+        // the phone model is found, the condition grade isn't
+        FakeDb fake = new FakeDb().respond(call ->
+                call.method().equals("query") && call.sql().contains("phone_model") ? List.of(row("model_id", 3)) : null);
+
+        try (MockedStatic<DBManager> ignored = fake.install()) {
+            assertThatThrownBy(() -> service.create(2, 3, 999, 128, "Blue", 90, new BigDecimal("100"), null))
+                    .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("condition");
+        }
+
+        assertThat(fake.calls("createListing")).isEmpty();
+    }
+
+    @Test
+    void createReportsEveryBadFieldAtOnce() {
+        assertThatThrownBy(() -> service.create(1, null, 1, 100, " ", 0, new BigDecimal("1.234"), null))
+                .isInstanceOfSatisfying(ValidationException.class, e -> assertThat(e.fieldErrors())
+                        .containsOnlyKeys("modelId", "storageGb", "colour", "battery", "price"));
+    }
+
     // ---------- withdrawing and buying ----------
 
     @Test
