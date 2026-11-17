@@ -1,7 +1,10 @@
 package com.eco_tech.eco_tech_e_commerce_site.controller;
 
 import com.eco_tech.eco_tech_e_commerce_site.model.Listing;
+import com.eco_tech.eco_tech_e_commerce_site.model.PhoneModel;
 import com.eco_tech.eco_tech_e_commerce_site.service.ListingService;
+import com.eco_tech.eco_tech_e_commerce_site.service.NewListing;
+import com.eco_tech.eco_tech_e_commerce_site.service.PriceWarningException;
 import com.eco_tech.eco_tech_e_commerce_site.service.ValidationException;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.stereotype.Controller;
@@ -9,7 +12,10 @@ import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
 
 import java.math.BigDecimal;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 
 @Controller
@@ -67,52 +73,133 @@ public class ListingController {
         return "product";
     }
 
+    // ---------- selling: step 1, pick your phone (or say it isn't listed) ----------
+
     @GetMapping("/new")
-    public String sellForm(HttpServletRequest request, Model model) {
+    public String sellStart(HttpServletRequest request, Model model) {
         if (SessionUser.id(request) == null) return "redirect:/login";
 
-        addFormLists(model);
+        model.addAttribute("modelsByBrand", modelsByBrand());
+        return "sell-start";
+    }
+
+    // ---------- step 2a: a phone from our list, with only the options it came with ----------
+
+    @GetMapping("/new/phone")
+    public String sellKnownPhone(@RequestParam(name = "model", required = false) String modelText,
+                                 HttpServletRequest request, Model model) {
+        if (SessionUser.id(request) == null) return "redirect:/login";
+
+        PhoneModel phone = listingService.getModel(toInt(modelText));
+        if (phone == null) {
+            model.addAttribute("fieldErrors", Map.of("model", "Choose your phone from the list."));
+            model.addAttribute("modelsByBrand", modelsByBrand());
+            return "sell-start";
+        }
+        addFormData(model, phone);
         return "sell";
     }
+
+    // ---------- step 2b: a phone that isn't in our list, typed in by the seller ----------
+
+    @GetMapping("/new/other")
+    public String sellOtherPhone(HttpServletRequest request, Model model) {
+        if (SessionUser.id(request) == null) return "redirect:/login";
+
+        addFormData(model, null);
+        return "sell";
+    }
+
+    // ---------- both forms post here ----------
 
     @PostMapping
     // every field arrives as text: a blank or non-number value becomes null,
     // and ListingService then says what's wrong with it next to that field
     public String createListing(@RequestParam(required = false) String modelId,
-                                @RequestParam(required = false) String gradeId,
+                                @RequestParam(required = false) String customBrand,
+                                @RequestParam(required = false) String customModel,
                                 @RequestParam(required = false) String storageGb,
+                                @RequestParam(required = false) String storageOther,
+                                @RequestParam(required = false) String ramGb,
                                 @RequestParam(required = false) String colour,
+                                @RequestParam(required = false) String gradeId,
                                 @RequestParam(required = false) String battery,
                                 @RequestParam(required = false) String price,
                                 @RequestParam(required = false) String notes,
+                                @RequestParam(required = false) String confirmPrice,
                                 HttpServletRequest request,
                                 Model model) {
 
         Integer userId = SessionUser.id(request);
         if (userId == null) return "redirect:/login";
 
+        // a phone from our list: make sure it really is one, or start again
+        PhoneModel phone = null;
+        if (modelId != null && !modelId.isBlank()) {
+            phone = listingService.getModel(toInt(modelId));
+            if (phone == null) return "redirect:/listings/new";
+        }
+
+        // "Other" storage means the size is in the box next to the dropdown
+        Integer storage = "other".equals(storageGb) ? toInt(storageOther) : toInt(storageGb);
+
+        NewListing in = new NewListing(
+                phone == null ? null : phone.getId(),
+                phone == null ? customBrand : null,
+                phone == null ? customModel : null,
+                storage, toInt(ramGb), colour, toInt(gradeId), toInt(battery), toDecimal(price), notes,
+                "yes".equals(confirmPrice));
+
         try {
-            Integer id = listingService.create(userId, toInt(modelId), toInt(gradeId), toInt(storageGb),
-                    colour, toInt(battery), toDecimal(price), notes);
+            Integer id = listingService.create(userId, in);
             return "redirect:/listings/" + id;
         } catch (ValidationException e) {
             model.addAttribute("fieldErrors", e.fieldErrors());
+        } catch (PriceWarningException e) {
+            model.addAttribute("priceWarning", e.getMessage());
         } catch (IllegalArgumentException e) {
             model.addAttribute("error", e.getMessage());
         }
 
         // show the form again with what the seller typed, so they only fix what's wrong
         Map<String, String> form = new HashMap<>();
-        form.put("modelId", modelId);
-        form.put("gradeId", gradeId);
+        form.put("customBrand", customBrand);
+        form.put("customModel", customModel);
         form.put("storageGb", storageGb);
+        form.put("storageOther", storageOther);
+        form.put("ramGb", ramGb);
         form.put("colour", colour);
+        form.put("gradeId", gradeId);
         form.put("battery", battery);
         form.put("price", price);
         form.put("notes", notes);
         model.addAttribute("form", form);
-        addFormLists(model);
+        addFormData(model, phone);
         return "sell";
+    }
+
+    // the sell form for a phone from our list (phone) or one the seller types in (phone = null)
+    private void addFormData(Model model, PhoneModel phone) {
+        model.addAttribute("phone", phone);
+        model.addAttribute("grades", listingService.allGrades());
+
+        // storage sizes from the dataset for that phone, or the usual sizes; "Other" is always offered too
+        List<Integer> sizes = phone == null || phone.getStorageList().isEmpty()
+                ? ListingService.STANDARD_STORAGE
+                : phone.getStorageList();
+        model.addAttribute("storageChoices", sizes);
+        model.addAttribute("ramChoices", phone == null || phone.getRamList().isEmpty()
+                ? List.of(2, 3, 4, 6, 8, 12, 16)
+                : phone.getRamList());
+    }
+
+    // all our phones, grouped by brand for the dropdown on step 1
+    private Map<String, List<PhoneModel>> modelsByBrand() {
+        Map<String, List<PhoneModel>> byBrand = new LinkedHashMap<>();
+        for (PhoneModel m : listingService.allModels()) {
+            byBrand.computeIfAbsent(m.getBrand(), b -> new ArrayList<>()).add(m);
+        }
+        return byBrand;
     }
 
     private static Integer toInt(String text) {
@@ -131,8 +218,4 @@ public class ListingController {
         }
     }
 
-    private void addFormLists(Model model) {
-        model.addAttribute("models", listingService.allModels());
-        model.addAttribute("grades", listingService.allGrades());
-    }
 }

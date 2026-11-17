@@ -13,6 +13,8 @@ WHAT YOU NEED
 - The phone_data database imported from src/main/resources/sql/phone_data.sql
 - Already imported an older copy? Also run src/main/resources/sql/migrations/001_cleanup_and_images.sql once
   (removes the old website's leftover columns/tables and adds phone_model.image_url)
+- Then run src/main/resources/sql/migrations/004_sell_flow.sql once (needed even after a fresh import of phone_data.sql)
+  (storage sizes and 2024 reference prices for the sell form, a RAM column, and listings for phones that aren't in our list)
 
 RUN IT
 1. git checkout Java-Backend   (then git pull)
@@ -62,3 +64,11 @@ CODE LAYOUT (src/main/java/.../eco_tech_e_commerce_site)
 controller/ = the URLs, service/ = the logic and SQL, model/ = data classes,
 database/DBManager = database access.
 Don't run DBManager's main(), it adds and deletes test rows.
+
+SELL FORM DATA (migrations/004_sell_flow.sql)
+- Storage sizes and reference prices: Kaggle "Phones 2024" dataset (processed_data2.csv), the same dataset as the phone specs.
+  Storage sizes are the ones each phone appears with in the dataset (shops' 2024 stock, so some sizes can be missing; the form has an "Other" option).
+  Reference price = the lowest Amazon UK price for that phone and storage size in the dataset.
+- The dataset's prices are in US dollars. price_gbp is derived: price_usd x 0.783, the IRS 2024 yearly average
+  exchange rate (pounds per US dollar): https://www.irs.gov/individuals/international-taxpayers/yearly-average-currency-exchange-rates
+- Sellers who ask more than 90% of the reference price get a warning they can tick past. It isn't a hard limit.

@@ -73,6 +73,7 @@
 									<img th:alt="${listing.model.modelName}"
 										th:src="${listing.model.imageUrl != null} ? ${listing.model.imageUrl} : 'https://images.unsplash.com/photo-1598327105666-5b89351aff97?auto=format&fit=crop&w=750&q=80'"
 								     src="https://images.unsplash.com/photo-1598327105666-5b89351aff97?auto=format&fit=crop&w=750&q=80" alt="Phone">
+								<span class="stock-photo-tag" th:if="${listing.customPhone}">Stock photo</span>
 							</a>
 							<div class="phone-card-body">
 								<div class="card-topline">

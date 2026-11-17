@@ -575,13 +575,33 @@ public final class DBManager {
             int storageGb,
             int batteryHealthPct) throws SQLException {
 
+        return createListing(sellerId, modelId, null, null, gradeId, price, colour, storageGb, null, batteryHealthPct);
+    }
+
+    // modelId is null for a phone that isn't in phone_model: customBrand and customModel are used instead.
+    // ramGb can be null. Needs migrations/004_sell_flow.sql.
+    public static int createListing(
+            int sellerId,
+            Integer modelId,
+            String customBrand,
+            String customModel,
+            int gradeId,
+            double price,
+            String colour,
+            int storageGb,
+            Integer ramGb,
+            int batteryHealthPct) throws SQLException {
+
         Map<String, Object> values = new LinkedHashMap<>();
         values.put("seller_id", sellerId);
         values.put("model_id", modelId);
+        if (customBrand != null) values.put("custom_brand", customBrand);
+        if (customModel != null) values.put("custom_model", customModel);
         values.put("grade_id", gradeId);
         values.put("price", price);
         values.put("colour", colour);
         values.put("storage_gb", storageGb);
+        if (ramGb != null) values.put("ram_gb", ramGb);
         values.put("battery_health_pct", batteryHealthPct);
 
         return insert("phone_listing", values);
