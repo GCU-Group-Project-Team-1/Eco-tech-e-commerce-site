@@ -1,7 +1,9 @@
--- 005: a reference price for EVERY phone and storage size in the dataset, not just the Amazon UK ones.
--- Run once AFTER 004 (phpMyAdmin: select phone_data, then Import). Safe to run more than once.
+-- V3 (was 005_reference_price_fallback.sql): a reference price for EVERY phone and storage size
+-- in the dataset, not just the Amazon UK ones.
+-- Flyway runs this automatically when the app starts. It's safe to run more than once, so databases
+-- where 005 was already imported by hand are fine.
 --
--- 004 only had Amazon UK prices (382 phone + storage pairs). This adds the other 123 pairs:
+-- V2 only had Amazon UK prices (382 phone + storage pairs). This adds the other 123 pairs:
 --   - one shop has a price: that shop's lowest price
 --   - several shops do: the median (middle value) of each shop's lowest price, so one very cheap
 --     or very dear shop doesn't decide it

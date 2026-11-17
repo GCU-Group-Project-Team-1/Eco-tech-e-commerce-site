@@ -579,7 +579,7 @@ public final class DBManager {
     }
 
     // modelId is null for a phone that isn't in phone_model: customBrand and customModel are used instead.
-    // ramGb can be null. Needs migrations/004_sell_flow.sql.
+    // ramGb can be null. Needs db/migration/V2__sell_flow.sql.
     public static int createListing(
             int sellerId,
             Integer modelId,

@@ -1,3 +1,10 @@
+-- V1: the whole phone_data database as of Oct 2026 (the old src/main/resources/sql/phone_data.sql,
+-- which already includes the old 001 and 002 migrations). Flyway runs this automatically on an empty
+-- database. Databases that already have these tables are marked as V1 without running it
+-- (spring.flyway.baseline-on-migrate in application.properties).
+-- Don't edit this file: Flyway checks it hasn't changed. Make a new V<next number>__description.sql instead.
+--
+-- Original header:
 -- phpMyAdmin SQL Dump
 -- version 5.2.1
 -- https://www.phpmyadmin.net/
@@ -9,7 +16,6 @@
 
 SET FOREIGN_KEY_CHECKS=0;
 SET SQL_MODE = "NO_AUTO_VALUE_ON_ZERO";
-START TRANSACTION;
 SET time_zone = "+00:00";
 
 
@@ -621,7 +627,6 @@ ALTER TABLE `phone_listing`
   ADD CONSTRAINT `phone_listing_ibfk_1` FOREIGN KEY (`model_id`) REFERENCES `phone_model` (`model_id`),
   ADD CONSTRAINT `phone_listing_ibfk_2` FOREIGN KEY (`grade_id`) REFERENCES `condition_grades` (`grade_id`);
 SET FOREIGN_KEY_CHECKS=1;
-COMMIT;
 
 /*!40101 SET CHARACTER_SET_CLIENT=@OLD_CHARACTER_SET_CLIENT */;
 /*!40101 SET CHARACTER_SET_RESULTS=@OLD_CHARACTER_SET_RESULTS */;
