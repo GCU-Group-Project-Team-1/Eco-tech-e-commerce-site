@@ -397,8 +397,28 @@ class ListingServiceTest {
             if (call.sql().contains("FROM phone_model")) return List.of(modelRow());
             if (call.sql().contains("FROM condition_grades")) return List.of(row("grade_id", 2));
             if (call.sql().contains("phone_reference_price")) {
-                return referencePrice == null ? List.of() : List.of(row("price_gbp", new BigDecimal(referencePrice)));
+                return referencePrice == null ? List.of() : List.of(priceRow(128, referencePrice, "Amazon UK"));
             }
+            if (call.sql().contains("FROM phone_listing")) return List.of(row("listing_id", 11));
+            return null;
+        });
+    }
+
+    private static Map<String, Object> priceRow(int storageGb, String priceGbp, String source) {
+        Map<String, Object> r = new LinkedHashMap<>();
+        r.put("storage_gb", storageGb);
+        r.put("price_gbp", new BigDecimal(priceGbp));
+        r.put("source", source);
+        return r;
+    }
+
+    // a database where model 3 and grade 2 exist and the phone has these reference prices
+    private static FakeDb databaseWithPrices(List<Map<String, Object>> prices) {
+        return new FakeDb().respond(call -> {
+            if (!call.method().equals("query")) return null;
+            if (call.sql().contains("FROM phone_model")) return List.of(modelRow());
+            if (call.sql().contains("FROM condition_grades")) return List.of(row("grade_id", 2));
+            if (call.sql().contains("phone_reference_price")) return prices;
             if (call.sql().contains("FROM phone_listing")) return List.of(row("listing_id", 11));
             return null;
         });
@@ -606,6 +626,58 @@ class ListingServiceTest {
         }
 
         assertThat(fake.calls("createListing")).hasSize(1);
+    }
+
+    @Test
+    void theWarningSaysWhenThePriceIsTheMedianOfSeveralShops() {
+        FakeDb fake = databaseWithPrices(List.of(priceRow(128, "400.00", "median of 3 shops")));
+
+        try (MockedStatic<DBManager> ignored = fake.install()) {
+            assertThatThrownBy(() -> service.create(2, knownPhone("399")))
+                    .isInstanceOf(PriceWarningException.class)
+                    .hasMessageContaining("the median of 3 shops")
+                    .hasMessageNotContaining("GB model");
+        }
+    }
+
+    @Test
+    void anOtherStorageSizeUsesTheNearestListedSize() {
+        // the phone only has 256GB and 512GB prices; the seller picked "Other" 64GB, so 256GB is used
+        FakeDb fake = databaseWithPrices(List.of(
+                priceRow(256, "400.00", "Amazon UK"),
+                priceRow(512, "500.00", "Amazon UK")));
+        NewListing in = new NewListing(3, null, null, 64, 4, "Midnight", 2, 90, new BigDecimal("361"), null, false);
+
+        try (MockedStatic<DBManager> ignored = fake.install()) {
+            assertThatThrownBy(() -> service.create(2, in))
+                    .isInstanceOf(PriceWarningException.class)
+                    .hasMessageContaining("£400.00 on Amazon UK, for the 256GB model");
+        }
+    }
+
+    @Test
+    void aSizeHalfwayBetweenTwoUsesTheSmallerOne() {
+        FakeDb fake = databaseWithPrices(List.of(
+                priceRow(128, "300.00", "Amazon DE"),
+                priceRow(256, "400.00", "Amazon DE")));
+
+        try (MockedStatic<DBManager> ignored = fake.install()) {
+            ListingService.ReferencePrice reference = service.referencePrice(3, 192);
+            assertThat(reference.storageGb()).isEqualTo(128);
+            assertThat(reference.priceGbp()).isEqualByComparingTo("300.00");
+            assertThat(reference.source()).isEqualTo("Amazon DE");
+        }
+    }
+
+    @Test
+    void anExactStorageSizeIsUsedWhenThereIsOne() {
+        FakeDb fake = databaseWithPrices(List.of(
+                priceRow(128, "300.00", "Amazon UK"),
+                priceRow(256, "400.00", "Amazon UK")));
+
+        try (MockedStatic<DBManager> ignored = fake.install()) {
+            assertThat(service.referencePrice(3, 256).priceGbp()).isEqualByComparingTo("400.00");
+        }
     }
 
     // ---------- creating a listing: saving ----------

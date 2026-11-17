@@ -15,6 +15,7 @@ WHAT YOU NEED
   (removes the old website's leftover columns/tables and adds phone_model.image_url)
 - Then run src/main/resources/sql/migrations/004_sell_flow.sql once (needed even after a fresh import of phone_data.sql)
   (storage sizes and 2024 reference prices for the sell form, a RAM column, and listings for phones that aren't in our list)
+- Then run src/main/resources/sql/migrations/005_reference_price_fallback.sql once (reference prices for every phone, not just Amazon UK ones)
 
 RUN IT
 1. git checkout Java-Backend   (then git pull)
@@ -68,7 +69,9 @@ Don't run DBManager's main(), it adds and deletes test rows.
 SELL FORM DATA (migrations/004_sell_flow.sql)
 - Storage sizes and reference prices: Kaggle "Phones 2024" dataset (processed_data2.csv), the same dataset as the phone specs.
   Storage sizes are the ones each phone appears with in the dataset (shops' 2024 stock, so some sizes can be missing; the form has an "Other" option).
-  Reference price = the lowest Amazon UK price for that phone and storage size in the dataset.
+  Reference price = the lowest Amazon UK price for that phone and storage size in the dataset (004).
+  Where Amazon UK has none (005): the only shop's lowest price, or the median of each shop's lowest price when several shops have one.
+  A storage size that isn't in the dataset ("Other") uses the phone's nearest listed size.
 - The dataset's prices are in US dollars. price_gbp is derived: price_usd x 0.783, the IRS 2024 yearly average
   exchange rate (pounds per US dollar): https://www.irs.gov/individuals/international-taxpayers/yearly-average-currency-exchange-rates
 - Sellers who ask more than 90% of the reference price get a warning they can tick past. It isn't a hard limit.

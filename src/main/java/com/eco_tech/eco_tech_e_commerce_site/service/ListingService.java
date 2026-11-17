@@ -210,10 +210,14 @@ public class ListingService {
 
         // 3. price warning (only for phones from our list that have a 2024 Amazon UK price)
         if (!in.isCustomPhone() && !in.priceConfirmed()) {
-            BigDecimal reference = referencePrice(in.modelId(), in.storageGb());
+            ReferencePrice reference = referencePrice(in.modelId(), in.storageGb());
             if (reference != null) {
-                BigDecimal limit = reference.multiply(WARN_SHARE).setScale(2, RoundingMode.HALF_UP);
-                if (price.compareTo(limit) > 0) throw new PriceWarningException(reference, limit);
+                BigDecimal limit = reference.priceGbp().multiply(WARN_SHARE).setScale(2, RoundingMode.HALF_UP);
+                if (price.compareTo(limit) > 0) {
+                    // say which size the price is for when it isn't the one the seller picked
+                    Integer otherSize = reference.storageGb() == in.storageGb() ? null : reference.storageGb();
+                    throw new PriceWarningException(reference.priceGbp(), limit, reference.source(), otherSize);
+                }
             }
         }
 
@@ -236,12 +240,26 @@ public class ListingService {
         return listingId;
     }
 
-    // the 2024 Amazon UK price in pounds for this phone and storage size, or null if there isn't one
-    private BigDecimal referencePrice(Integer modelId, Integer storageGb) {
+    // a 2024 price in pounds for one phone and storage size, and where it came from
+    record ReferencePrice(int storageGb, BigDecimal priceGbp, String source) { }
+
+    // The reference price for this phone and storage size. If that size isn't in the data
+    // (an "Other" size), the phone's nearest listed size is used; on a tie, the smaller one.
+    // Null only when the phone has no prices at all.
+    ReferencePrice referencePrice(Integer modelId, Integer storageGb) {
         List<Map<String, Object>> rows = Sql.run(() -> DBManager.query(
-                "SELECT price_gbp FROM phone_reference_price WHERE model_id = ? AND storage_gb = ?",
-                modelId, storageGb));
-        return rows.isEmpty() ? null : Sql.toDecimal(rows.get(0).get("price_gbp"));
+                "SELECT storage_gb, price_gbp, source FROM phone_reference_price WHERE model_id = ? ORDER BY storage_gb",
+                modelId));
+
+        ReferencePrice nearest = null;
+        for (Map<String, Object> row : rows) {
+            ReferencePrice candidate = new ReferencePrice(Sql.toInt(row.get("storage_gb")),
+                    Sql.toDecimal(row.get("price_gbp")), (String) row.get("source"));
+            if (nearest == null || Math.abs(candidate.storageGb() - storageGb) < Math.abs(nearest.storageGb() - storageGb)) {
+                nearest = candidate;
+            }
+        }
+        return nearest;
     }
 
     // sellers can only pull their own listings, and only ones that aren't sold
