@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<title>Something wasn't right | Eco-Tech</title>
+	<link rel="stylesheet" href="../static/css/style.css" th:href="@{/css/style.css}">
+</head>
+<body>
+	<header th:replace="~{fragments/header :: siteHeader('')}"></header>
+	<main>
+		<section class="page-hero"><div class="wrap"><p class="eyebrow">LET'S TRY THAT AGAIN</p><h1>Something wasn't right</h1><p>Part of that form or link was missing or in the wrong format.</p></div></section>
+		<div class="content-wrap">
+			<p>Go back and check what you entered, or start again from the listings.</p>
+			<p><a class="quiet-link" href="/listings">&larr; Back to browse</a></p>
+		</div>
+	</main>
+	<footer th:replace="~{fragments/footer :: siteFooter}"></footer>
+</body>
+</html>

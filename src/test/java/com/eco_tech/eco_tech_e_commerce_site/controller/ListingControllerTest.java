@@ -3,6 +3,7 @@ package com.eco_tech.eco_tech_e_commerce_site.controller;
 import com.eco_tech.eco_tech_e_commerce_site.model.Listing;
 import com.eco_tech.eco_tech_e_commerce_site.model.User;
 import com.eco_tech.eco_tech_e_commerce_site.service.ListingService;
+import com.eco_tech.eco_tech_e_commerce_site.service.ValidationException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.web.servlet.MockMvc;
@@ -10,6 +11,7 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.Map;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
@@ -198,6 +200,47 @@ class ListingControllerTest {
                         .param("colour", " ").param("battery", "90").param("price", "199.99"))
                 .andExpect(view().name("sell"))
                 .andExpect(model().attribute("error", "Enter a colour."))
+                .andExpect(model().attributeExists("models", "grades"));
+    }
+
+    // ---------- checking what was typed ----------
+
+    @Test
+    void aMaxPriceThatIsNotANumberIsIgnored() throws Exception {
+        mockMvc.perform(get("/listings").param("maxPrice", "abc"))
+                .andExpect(status().isOk())
+                .andExpect(view().name("browse"))
+                .andExpect(model().attribute("maxPrice", ""));
+
+        verify(listingService).search(null, null, null, null);
+    }
+
+    @Test
+    void aBatteryValueThatIsNotANumberIsPassedOnAsMissing() throws Exception {
+        when(listingService.create(any(), any(), any(), any(), any(), any(), any(), any())).thenReturn(11);
+
+        mockMvc.perform(post("/listings").sessionAttr("userId", 2)
+                        .param("modelId", "3").param("gradeId", "2").param("storageGb", "128")
+                        .param("colour", "Blue").param("battery", "abc").param("price", "199.99"));
+
+        verify(listingService).create(2, 3, 2, 128, "Blue", null, new BigDecimal("199.99"), null);
+    }
+
+    @Test
+    void badFieldsAreSentBackWithWhatTheSellerTyped() throws Exception {
+        when(listingService.create(any(), any(), any(), any(), any(), any(), any(), any()))
+                .thenThrow(new ValidationException(Map.of(
+                        "colour", "Enter a colour.",
+                        "price", "Enter a price above 0.")));
+
+        mockMvc.perform(post("/listings").sessionAttr("userId", 2)
+                        .param("modelId", "3").param("gradeId", "2").param("storageGb", "128")
+                        .param("colour", " ").param("battery", "90").param("price", "0"))
+                .andExpect(view().name("sell"))
+                .andExpect(model().attribute("fieldErrors", Map.of(
+                        "colour", "Enter a colour.",
+                        "price", "Enter a price above 0.")))
+                .andExpect(model().attribute("form", org.hamcrest.Matchers.hasEntry("battery", "90")))
                 .andExpect(model().attributeExists("models", "grades"));
     }
 }

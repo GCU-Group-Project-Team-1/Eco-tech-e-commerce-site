@@ -12,26 +12,26 @@
 		<section class="page-hero"><div class="wrap"><p class="eyebrow">KEEP GOOD TECH IN MOTION</p><h1>Give your phone<br><em>a good next chapter.</em></h1><p>Tell its story, show its condition and set your price.</p></div></section>
 		<div class="content-wrap">
 			<p class="notice" th:if="${error}" th:text="${error}">Enter a colour.</p>
-			<form class="form-panel" th:action="@{/listings}" action="/listings" method="post"><h2>Phone details</h2><div class="form-grid">
-				<div class="field field-full"><label for="model">Phone</label>
+			<form class="form-panel" th:action="@{/listings}" action="/listings" method="post" novalidate><h2>Phone details</h2><div class="form-grid">
+				<div class="field field-full" th:classappend="${fieldErrors?.get('modelId') != null} ? 'has-error'"><label for="model">Phone</label>
 					<select id="model" name="modelId" required>
 						<option value="">Choose your phone</option>
-						<option th:each="m : ${models}" th:value="${m.id}" th:text="${m.brand} + ' ' + ${m.modelName}">Apple iPhone 13</option>
-					</select></div>
-				<div class="field"><label for="storage">Storage</label>
+						<option th:each="m : ${models}" th:value="${m.id}" th:selected="${form?.get('modelId') == '' + m.id}" th:text="${m.brand} + ' ' + ${m.modelName}">Apple iPhone 13</option>
+					</select><p class="field-error" th:if="${fieldErrors?.get('modelId') != null}" th:text="${fieldErrors.get('modelId')}">Error</p></div>
+				<div class="field" th:classappend="${fieldErrors?.get('storageGb') != null} ? 'has-error'"><label for="storage">Storage</label>
 					<select id="storage" name="storageGb" required>
 						<option value="">Choose storage</option>
-						<option value="64">64GB</option><option value="128">128GB</option><option value="256">256GB</option><option value="512">512GB</option><option value="1024">1TB</option>
-					</select></div>
-				<div class="field"><label for="colour">Colour</label><input id="colour" name="colour" maxlength="30" placeholder="e.g. Midnight" required></div>
-				<div class="field"><label for="condition">Overall condition</label>
+						<option value="64" th:selected="${form?.get('storageGb') == '64'}">64GB</option><option value="128" th:selected="${form?.get('storageGb') == '128'}">128GB</option><option value="256" th:selected="${form?.get('storageGb') == '256'}">256GB</option><option value="512" th:selected="${form?.get('storageGb') == '512'}">512GB</option><option value="1024" th:selected="${form?.get('storageGb') == '1024'}">1TB</option>
+					</select><p class="field-error" th:if="${fieldErrors?.get('storageGb') != null}" th:text="${fieldErrors.get('storageGb')}">Error</p></div>
+				<div class="field" th:classappend="${fieldErrors?.get('colour') != null} ? 'has-error'"><label for="colour">Colour</label><input id="colour" name="colour" maxlength="30" placeholder="e.g. Midnight" th:value="${form?.get('colour')}" required><p class="field-error" th:if="${fieldErrors?.get('colour') != null}" th:text="${fieldErrors.get('colour')}">Error</p></div>
+				<div class="field" th:classappend="${fieldErrors?.get('gradeId') != null} ? 'has-error'"><label for="condition">Overall condition</label>
 					<select id="condition" name="gradeId" required>
 						<option value="">Choose condition</option>
-						<option th:each="g : ${grades}" th:value="${g.id}" th:text="${g.name}">Excellent</option>
-					</select></div>
-				<div class="field"><label for="battery">Battery health (%)</label><input id="battery" name="battery" type="number" min="1" max="100" placeholder="89" required></div>
-				<div class="field"><label for="price">Price (£)</label><input id="price" name="price" type="number" min="1" step="0.01" placeholder="250" required></div>
-				<div class="field field-full"><label for="description">Description</label><textarea id="description" name="notes" maxlength="2000" placeholder="How has the phone been used? What is included?"></textarea></div>
+						<option th:each="g : ${grades}" th:value="${g.id}" th:selected="${form?.get('gradeId') == '' + g.id}" th:text="${g.name}">Excellent</option>
+					</select><p class="field-error" th:if="${fieldErrors?.get('gradeId') != null}" th:text="${fieldErrors.get('gradeId')}">Error</p></div>
+				<div class="field" th:classappend="${fieldErrors?.get('battery') != null} ? 'has-error'"><label for="battery">Battery health (%)</label><input id="battery" name="battery" type="number" min="1" max="100" placeholder="89" th:value="${form?.get('battery')}" required><p class="field-error" th:if="${fieldErrors?.get('battery') != null}" th:text="${fieldErrors.get('battery')}">Error</p></div>
+				<div class="field" th:classappend="${fieldErrors?.get('price') != null} ? 'has-error'"><label for="price">Price (£)</label><input id="price" name="price" type="number" min="1" max="99999999.99" step="0.01" placeholder="250" th:value="${form?.get('price')}" required><p class="field-error" th:if="${fieldErrors?.get('price') != null}" th:text="${fieldErrors.get('price')}">Error</p></div>
+				<div class="field field-full" th:classappend="${fieldErrors?.get('notes') != null} ? 'has-error'"><label for="description">Description</label><textarea id="description" name="notes" maxlength="2000" placeholder="How has the phone been used? What is included?" th:text="${form?.get('notes')}"></textarea><p class="field-error" th:if="${fieldErrors?.get('notes') != null}" th:text="${fieldErrors.get('notes')}">Error</p></div>
 			</div><p class="notice" style="margin-top:18px">Where the parts come from is worked out from the phone model, so you don't need to fill that in.</p><div class="form-actions"><button class="button" type="submit">Publish listing <span aria-hidden="true">&rarr;</span></button></div></form>
 		</div>
 	</main>
