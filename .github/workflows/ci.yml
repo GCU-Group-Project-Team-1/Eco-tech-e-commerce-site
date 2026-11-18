@@ -21,20 +21,19 @@ jobs:
 
     # mariaDB database for the site
     # flyway builds phone_data in it when the site starts, so this checks every migration runs on a fresh db
-
     services:
-    mariadb:
-    image: mariadb:10.4
-    env:
-	MARIADB_ALLOW_EMPTY_ROOT_PASSWORD: "yes"
-	MYSQL_ALLOW_EMPTY_PASSWORD: "yes"
-    ports:
-	- 3306:3306
-    options: >-
-	--health-cmd="mysqladmin ping -h 127.0.0.1"
-	--health-intervals=5s
-	--health-timeout=5s
-	--health-retries=20
+      mariadb:
+        image: mariadb:10.4
+        env:
+          MARIADB_ALLOW_EMPTY_ROOT_PASSWORD: "yes"
+          MYSQL_ALLOW_EMPTY_PASSWORD: "yes"
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=20
 
     steps:
       - name: Get the code
@@ -83,13 +82,13 @@ jobs:
             fi
           done
 
-	  # a product page should show the phones own photo from the database, not the placeholder	  
-	  if curl -sf https://localhost:8080/listings/1 | grep -q '/images/phones/'; then
-	    echo "ok    /listings/1 shows its phone photo"
-	  else
-	    echo "FAIL   /listings/1 shows its phone photo"
-	    status=1
-	  fi
+          # a product page should show the phones own photo from the database, not the placeholder
+          if curl -sf http://localhost:8080/listings/1 | grep -q '/images/phones/'; then
+            echo "ok    /listings/1 shows its phone photo"
+          else
+            echo "FAIL  /listings/1 shows its phone photo"
+            status=1
+          fi
 
           kill $APP_PID || true
           if [ $status -ne 0 ]; then
