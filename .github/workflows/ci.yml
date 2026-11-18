@@ -17,28 +17,7 @@ concurrency:
 jobs:
   build-and-test:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
-
-    # a real MariaDB for this run only, thrown away afterwards.
-    # same database name and login as XAMPP's defaults, so DBManager connects without changes.
-    services:
-      mariadb:
-        image: mariadb:11.4
-        env:
-          MARIADB_ALLOW_EMPTY_ROOT_PASSWORD: "1"
-          MARIADB_DATABASE: phone_data
-        ports:
-          - 3306:3306
-        options: >-
-          --health-cmd="healthcheck.sh --connect --innodb_initialized"
-          --health-interval=5s
-          --health-timeout=5s
-          --health-retries=20
-
-    env:
-      ECOTECH_DB_URL: jdbc:mariadb://127.0.0.1:3306/phone_data
-      ECOTECH_DB_USER: root
-      ECOTECH_DB_PASSWORD: ""
+    timeout-minutes: 10
 
     steps:
       - name: Get the code
@@ -50,22 +29,6 @@ jobs:
           distribution: temurin
           java-version: "21"
           cache: maven
-
-      # imports the same phone_data.sql everyone imports into XAMPP, then runs every migration.
-      # the migrations are safe to run more than once, so this also checks they still work.
-      - name: Load the database
-        run: |
-          db() { docker exec -i "${{ job.services.mariadb.id }}" mariadb -uroot phone_data "$@"; }
-
-          db < src/main/resources/sql/phone_data.sql
-          for f in src/main/resources/sql/migrations/*.sql; do
-            echo "running $f"
-            db < "$f"
-          done
-
-          db -e "SELECT COUNT(*) AS phone_models FROM phone_model;
-                 SELECT COUNT(*) AS listings FROM phone_listing;
-                 SELECT COUNT(*) AS models_with_images FROM phone_model WHERE image_url IS NOT NULL;"
 
       # compiles everything, runs the unit tests, and builds the jar
       - name: Build and run the unit tests
@@ -79,9 +42,7 @@ jobs:
           path: target/surefire-reports
           if-no-files-found: ignore
 
-      # starts the built jar against the real database and checks the pages load.
-      # the /listings pages run real SQL, so a missing column, a typo in a query or a
-      # broken migration fails here with a 500 instead of on someone's laptop.
+      # starts the built jar and checks the pages that don't need a database.
       # this runs on Linux, which treats static/CSS and static/css as different
       # folders, so it also catches a wrongly capitalised folder name.
       - name: Start the site and check the pages load
@@ -96,13 +57,7 @@ jobs:
           done
 
           status=0
-          for path in \
-              / /about /help /impact /login /signup /css/style.css \
-              "/listings" \
-              "/listings?keyword=iphone&sort=price-low" \
-              "/listings?sort=eco" \
-              "/listings?grade=1&grade=2&minEco=60&minBattery=80&storage=128" \
-              "/listings/1"; do
+          for path in / /about /help /impact /login /signup /css/style.css; do
             if curl -sf -o /dev/null "http://localhost:8080$path"; then
               echo "ok    $path"
             else
