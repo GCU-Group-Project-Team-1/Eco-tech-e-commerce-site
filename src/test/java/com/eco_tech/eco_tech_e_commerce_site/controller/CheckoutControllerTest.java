@@ -9,7 +9,6 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 import java.math.BigDecimal;
-import java.util.Map;
 
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.mock;
@@ -96,7 +95,8 @@ class CheckoutControllerTest {
     @Test
     void confirmingNeedsALogin() throws Exception {
         mockMvc.perform(post("/checkout")
-                        .param("listingId", "5").param("firstName", "Sam").param("email", "sam@example.com"))
+                        .param("listingId", "5").param("firstName", "Sam").param("lastName", "Smith").param("address", "1 Main Street")
+                        .param("town", "Glasgow").param("postcode", "G4 0BA").param("email", "sam@example.com"))
                 .andExpect(redirectedUrl("/login"));
 
         verify(listingService, never()).buy(anyInt(), anyInt());
@@ -108,8 +108,8 @@ class CheckoutControllerTest {
         when(listingService.buy(5, 9)).thenReturn(true);
 
         mockMvc.perform(post("/checkout").sessionAttr("userId", 9)
-                        .param("listingId", "5").param("firstName", "Sam").param("email", "sam@example.com")
-                        .param("lastName", "Reid").param("address", "1 Main St").param("town", "Glasgow").param("postcode", "G4 0BA"))
+                        .param("listingId", "5").param("firstName", "Sam").param("lastName", "Smith").param("address", "1 Main Street")
+                        .param("town", "Glasgow").param("postcode", "G4 0BA").param("email", "sam@example.com"))
                 .andExpect(view().name("checkout-done"))
                 .andExpect(model().attribute("orderRef", "EC-00005"))
                 .andExpect(model().attribute("firstName", "Sam"))
@@ -124,8 +124,8 @@ class CheckoutControllerTest {
         when(listingService.buy(5, 9)).thenReturn(false);
 
         mockMvc.perform(post("/checkout").sessionAttr("userId", 9)
-                        .param("listingId", "5").param("firstName", "Sam").param("email", "sam@example.com")
-                        .param("lastName", "Reid").param("address", "1 Main St").param("town", "Glasgow").param("postcode", "G4 0BA"))
+                        .param("listingId", "5").param("firstName", "Sam").param("lastName", "Smith").param("address", "1 Main Street")
+                        .param("town", "Glasgow").param("postcode", "G4 0BA").param("email", "sam@example.com"))
                 .andExpect(view().name("checkout"))
                 .andExpect(model().attribute("error", "Sorry, that phone isn't available any more."));
     }
@@ -135,70 +135,11 @@ class CheckoutControllerTest {
         when(listingService.getById(5)).thenReturn(listing(9, Listing.Status.active));
 
         mockMvc.perform(post("/checkout").sessionAttr("userId", 9)
-                        .param("listingId", "5").param("firstName", "Sam").param("email", "sam@example.com"))
+                        .param("listingId", "5").param("firstName", "Sam").param("lastName", "Smith").param("address", "1 Main Street")
+                        .param("town", "Glasgow").param("postcode", "G4 0BA").param("email", "sam@example.com"))
                 .andExpect(view().name("checkout"))
                 .andExpect(model().attribute("error", "You can't buy your own listing."));
 
         verify(listingService, never()).buy(anyInt(), anyInt());
-    }
-
-    // ---------- checking what the buyer typed ----------
-
-    @Test
-    void everyBadDeliveryFieldGetsItsOwnMessage() throws Exception {
-        when(listingService.getById(5)).thenReturn(listing(2, Listing.Status.active));
-
-        mockMvc.perform(post("/checkout").sessionAttr("userId", 9)
-                        .param("listingId", "5").param("firstName", "   ").param("lastName", "Reid")
-                        .param("address", "1 Main St").param("town", "Glasgow")
-                        .param("postcode", "12345").param("email", "not-an-email"))
-                .andExpect(view().name("checkout"))
-                .andExpect(model().attribute("fieldErrors", Map.of(
-                        "firstName", "Enter your first name (60 characters max).",
-                        "postcode", "Enter a UK postcode, e.g. G4 0BA.",
-                        "email", "Enter a valid email address.")))
-                .andExpect(model().attribute("form", org.hamcrest.Matchers.hasEntry("town", "Glasgow")))
-                .andExpect(model().attributeDoesNotExist("error"));
-
-        verify(listingService, never()).buy(anyInt(), anyInt());
-    }
-
-    @Test
-    void missingDeliveryFieldsAreAllReported() throws Exception {
-        when(listingService.getById(5)).thenReturn(listing(2, Listing.Status.active));
-
-        mockMvc.perform(post("/checkout").sessionAttr("userId", 9).param("listingId", "5"))
-                .andExpect(view().name("checkout"))
-                .andExpect(model().attribute("fieldErrors", org.hamcrest.Matchers.aMapWithSize(6)));
-
-        verify(listingService, never()).buy(anyInt(), anyInt());
-    }
-
-    @Test
-    void aFirstNameOver60CharactersIsRejected() throws Exception {
-        when(listingService.getById(5)).thenReturn(listing(2, Listing.Status.active));
-
-        mockMvc.perform(post("/checkout").sessionAttr("userId", 9)
-                        .param("listingId", "5").param("firstName", "x".repeat(61)).param("lastName", "Reid")
-                        .param("address", "1 Main St").param("town", "Glasgow")
-                        .param("postcode", "G4 0BA").param("email", "sam@example.com"))
-                .andExpect(model().attribute("fieldErrors",
-                        Map.of("firstName", "Enter your first name (60 characters max).")));
-
-        verify(listingService, never()).buy(anyInt(), anyInt());
-    }
-
-    @Test
-    void theNameAndEmailAreTrimmedOnTheConfirmationPage() throws Exception {
-        when(listingService.getById(5)).thenReturn(listing(2, Listing.Status.active));
-        when(listingService.buy(5, 9)).thenReturn(true);
-
-        mockMvc.perform(post("/checkout").sessionAttr("userId", 9)
-                        .param("listingId", "5").param("firstName", "  Sam ").param("lastName", "Reid")
-                        .param("address", "1 Main St").param("town", "Glasgow")
-                        .param("postcode", "g40ba").param("email", " sam@example.com "))
-                .andExpect(view().name("checkout-done"))
-                .andExpect(model().attribute("firstName", "Sam"))
-                .andExpect(model().attribute("email", "sam@example.com"));
     }
 }

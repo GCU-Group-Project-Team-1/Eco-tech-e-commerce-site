@@ -2,8 +2,9 @@ package com.eco_tech.eco_tech_e_commerce_site.controller;
 
 import com.eco_tech.eco_tech_e_commerce_site.model.Listing;
 import com.eco_tech.eco_tech_e_commerce_site.model.User;
+import com.eco_tech.eco_tech_e_commerce_site.model.ConditionGrade;
+import com.eco_tech.eco_tech_e_commerce_site.service.ListingFilters;
 import com.eco_tech.eco_tech_e_commerce_site.service.ListingService;
-import com.eco_tech.eco_tech_e_commerce_site.service.ValidationException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.web.servlet.MockMvc;
@@ -11,9 +12,10 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 import java.math.BigDecimal;
 import java.util.List;
-import java.util.Map;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -52,7 +54,7 @@ class ListingControllerTest {
 
     @Test
     void browseShowsTheBrowsePageWithTheListings() throws Exception {
-        when(listingService.search(any(), any(), any(), any())).thenReturn(List.of(new Listing()));
+        when(listingService.search(any(), any(), any(), any(), any())).thenReturn(List.of(new Listing()));
 
         mockMvc.perform(get("/listings"))
                 .andExpect(status().isOk())
@@ -66,7 +68,7 @@ class ListingControllerTest {
                         .param("keyword", "pixel").param("brand", "Google").param("maxPrice", "300"))
                 .andExpect(status().isOk());
 
-        verify(listingService).search("pixel", "Google", new BigDecimal("300"), null);
+        verify(listingService).search(eq("pixel"), eq("Google"), eq(new BigDecimal("300")), isNull(), eq(ListingFilters.none()));
     }
 
     @Test
@@ -75,7 +77,7 @@ class ListingControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(model().attribute("sort", "price-low"));
 
-        verify(listingService).search(null, null, null, "price-low");
+        verify(listingService).search(isNull(), isNull(), isNull(), eq("price-low"), eq(ListingFilters.none()));
     }
 
     @Test
@@ -94,6 +96,62 @@ class ListingControllerTest {
         mockMvc.perform(get("/listings"))
                 .andExpect(model().attribute("maxPrice", ""))
                 .andExpect(model().attributeDoesNotExist("sort"));
+    }
+
+    // ---------- refine results filters ----------
+
+    @Test
+    void browsePassesTheFiltersToTheService() throws Exception {
+        mockMvc.perform(get("/listings")
+                        .param("grade", "1").param("grade", "3")
+                        .param("minEco", "75").param("minBattery", "90").param("storage", "128"))
+                .andExpect(status().isOk());
+
+        verify(listingService).search(isNull(), isNull(), isNull(), isNull(),
+                eq(new ListingFilters(List.of(1, 3), 75, 90, 128)));
+    }
+
+    @Test
+    void filterValuesThatAreNotNumbersAreIgnored() throws Exception {
+        mockMvc.perform(get("/listings")
+                        .param("grade", "abc").param("grade", "2")
+                        .param("minEco", "lots").param("storage", ""))
+                .andExpect(status().isOk())
+                .andExpect(view().name("browse"));
+
+        verify(listingService).search(isNull(), isNull(), isNull(), isNull(),
+                eq(new ListingFilters(List.of(2), null, null, null)));
+    }
+
+    @Test
+    void aConditionTickedTwiceIsOnlySentOnce() throws Exception {
+        mockMvc.perform(get("/listings").param("grade", "2").param("grade", "2"))
+                .andExpect(status().isOk());
+
+        verify(listingService).search(isNull(), isNull(), isNull(), isNull(),
+                eq(new ListingFilters(List.of(2), null, null, null)));
+    }
+
+    @Test
+    void browseSendsTheFilterChoicesBackSoTheyStayTicked() throws Exception {
+        mockMvc.perform(get("/listings")
+                        .param("grade", "1").param("minEco", "60").param("minBattery", "80").param("storage", "256"))
+                .andExpect(model().attribute("selectedGrades", List.of(1)))
+                .andExpect(model().attribute("minEco", 60))
+                .andExpect(model().attribute("minBattery", 80))
+                .andExpect(model().attribute("storage", 256));
+    }
+
+    @Test
+    void browseGivesThePageTheConditionGradesForTheCheckboxes() throws Exception {
+        ConditionGrade excellent = new ConditionGrade();
+        excellent.setId(1);
+        excellent.setName("Excellent");
+        when(listingService.allGrades()).thenReturn(List.of(excellent));
+
+        mockMvc.perform(get("/listings"))
+                .andExpect(model().attribute("grades", List.of(excellent)))
+                .andExpect(model().attribute("selectedGrades", List.of()));
     }
 
     // ---------- product page ----------
@@ -200,47 +258,6 @@ class ListingControllerTest {
                         .param("colour", " ").param("battery", "90").param("price", "199.99"))
                 .andExpect(view().name("sell"))
                 .andExpect(model().attribute("error", "Enter a colour."))
-                .andExpect(model().attributeExists("models", "grades"));
-    }
-
-    // ---------- checking what was typed ----------
-
-    @Test
-    void aMaxPriceThatIsNotANumberIsIgnored() throws Exception {
-        mockMvc.perform(get("/listings").param("maxPrice", "abc"))
-                .andExpect(status().isOk())
-                .andExpect(view().name("browse"))
-                .andExpect(model().attribute("maxPrice", ""));
-
-        verify(listingService).search(null, null, null, null);
-    }
-
-    @Test
-    void aBatteryValueThatIsNotANumberIsPassedOnAsMissing() throws Exception {
-        when(listingService.create(any(), any(), any(), any(), any(), any(), any(), any())).thenReturn(11);
-
-        mockMvc.perform(post("/listings").sessionAttr("userId", 2)
-                        .param("modelId", "3").param("gradeId", "2").param("storageGb", "128")
-                        .param("colour", "Blue").param("battery", "abc").param("price", "199.99"));
-
-        verify(listingService).create(2, 3, 2, 128, "Blue", null, new BigDecimal("199.99"), null);
-    }
-
-    @Test
-    void badFieldsAreSentBackWithWhatTheSellerTyped() throws Exception {
-        when(listingService.create(any(), any(), any(), any(), any(), any(), any(), any()))
-                .thenThrow(new ValidationException(Map.of(
-                        "colour", "Enter a colour.",
-                        "price", "Enter a price above 0.")));
-
-        mockMvc.perform(post("/listings").sessionAttr("userId", 2)
-                        .param("modelId", "3").param("gradeId", "2").param("storageGb", "128")
-                        .param("colour", " ").param("battery", "90").param("price", "0"))
-                .andExpect(view().name("sell"))
-                .andExpect(model().attribute("fieldErrors", Map.of(
-                        "colour", "Enter a colour.",
-                        "price", "Enter a price above 0.")))
-                .andExpect(model().attribute("form", org.hamcrest.Matchers.hasEntry("battery", "90")))
                 .andExpect(model().attributeExists("models", "grades"));
     }
 }

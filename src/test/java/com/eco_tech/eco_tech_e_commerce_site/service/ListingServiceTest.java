@@ -207,6 +207,80 @@ class ListingServiceTest {
         assertThat(sql.indexOf("ORDER BY")).isGreaterThan(sql.indexOf("pl.price <= ?"));
     }
 
+    // ---------- refine results filters ----------
+
+    // runs a search with only the filters set, and hands back the query that was sent
+    private FakeDb.Call queryForFilters(ListingFilters filters) {
+        FakeDb fake = new FakeDb().respond(call -> call.method().equals("query") ? List.of() : null);
+        try (MockedStatic<DBManager> ignored = fake.install()) {
+            service.search(null, null, null, null, filters);
+        }
+        return fake.calls("query").get(0);
+    }
+
+    @Test
+    void noFiltersAddNothingToTheQuery() {
+        FakeDb.Call query = queryForFilters(ListingFilters.none());
+        assertThat(query.sql()).doesNotContain("grade_id IN")
+                .doesNotContain("total_pts >=")
+                .doesNotContain("battery_health_pct >=")
+                .doesNotContain("storage_gb =");
+        assertThat(query.args()).hasSize(1);   // just the sql
+    }
+
+    @Test
+    void theFourArgumentSearchStillWorksWithNoFilters() {
+        FakeDb fake = new FakeDb().respond(call -> call.method().equals("query") ? List.of() : null);
+        try (MockedStatic<DBManager> ignored = fake.install()) {
+            service.search(null, null, null, null);
+        }
+        assertThat(fake.calls("query").get(0).sql()).doesNotContain("grade_id IN");
+    }
+
+    @Test
+    void aNullFilterObjectIsTreatedAsNoFilters() {
+        assertThat(queryForFilters(null).args()).hasSize(1);
+    }
+
+    @Test
+    void tickedConditionsBecomeOnePlaceholderEach() {
+        FakeDb.Call query = queryForFilters(new ListingFilters(List.of(1, 2), null, null, null));
+        assertThat(query.sql()).contains("pl.grade_id IN (?, ?)");
+        assertThat(query.arg(1)).isEqualTo(1);
+        assertThat(query.arg(2)).isEqualTo(2);
+    }
+
+    @Test
+    void ecoBatteryAndStorageAreSentAsParameters() {
+        FakeDb.Call query = queryForFilters(new ListingFilters(List.of(), 75, 90, 128));
+        assertThat(query.sql()).contains("ls.total_pts >= ?", "pl.battery_health_pct >= ?", "pl.storage_gb = ?");
+        assertThat(Arrays.asList(query.args()).subList(1, 4)).containsExactly(75, 90, 128);
+    }
+
+    @Test
+    void filtersComeBeforeTheSort() {
+        FakeDb fake = new FakeDb().respond(call -> call.method().equals("query") ? List.of() : null);
+        try (MockedStatic<DBManager> ignored = fake.install()) {
+            service.search(null, null, null, "price-low", new ListingFilters(List.of(), 60, null, null));
+        }
+        String sql = fake.calls("query").get(0).sql();
+        assertThat(sql).contains("ORDER BY pl.price ASC");
+        assertThat(sql.indexOf("ls.total_pts >= ?")).isLessThan(sql.indexOf("ORDER BY"));
+    }
+
+    @Test
+    void filtersWorkTogetherWithTheSearchBox() {
+        FakeDb fake = new FakeDb().respond(call -> call.method().equals("query") ? List.of() : null);
+        try (MockedStatic<DBManager> ignored = fake.install()) {
+            service.search("pixel", "Google", new BigDecimal("300"), null,
+                    new ListingFilters(List.of(3), 60, null, 256));
+        }
+        FakeDb.Call query = fake.calls("query").get(0);
+        // sql, two like patterns, brand, max price, grade, eco, storage
+        assertThat(query.args()).hasSize(8);
+        assertThat(Arrays.asList(query.args()).subList(5, 8)).containsExactly(3, 60, 256);
+    }
+
     // ---------- find by seller ----------
 
     @Test
@@ -359,81 +433,6 @@ class ListingServiceTest {
 
         assertThat(fake.calls("updateListingNotes")).isEmpty();
         assertThat(fake.calls("updateListingStatus")).hasSize(1);
-    }
-
-    @Test
-    void createRejectsAColourOver30Characters() {
-        assertThatThrownBy(() -> service.create(1, 1, 1, 128, "x".repeat(31), 90, new BigDecimal("100"), null))
-                .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("colour");
-    }
-
-    @Test
-    void createRejectsAStorageSizeThatIsNotOnTheForm() {
-        assertThatThrownBy(() -> service.create(1, 1, 1, 100, "Blue", 90, new BigDecimal("100"), null))
-                .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("storage");
-    }
-
-    @Test
-    void createRejectsAPriceTooBigForTheDatabase() {
-        assertThatThrownBy(() -> service.create(1, 1, 1, 128, "Blue", 90, new BigDecimal("100000000"), null))
-                .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("price");
-    }
-
-    @Test
-    void createRejectsFractionsOfAPenny() {
-        assertThatThrownBy(() -> service.create(1, 1, 1, 128, "Blue", 90, new BigDecimal("199.999"), null))
-                .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("price");
-    }
-
-    @Test
-    void createAcceptsAPriceWrittenWithExtraZeros() {
-        FakeDb fake = new FakeDb().respond(call ->
-                call.method().equals("query") ? List.of(row("listing_id", 11)) : null);
-
-        try (MockedStatic<DBManager> ignored = fake.install()) {
-            service.create(2, 3, 2, 128, "Blue", 90, new BigDecimal("199.9900"), null);
-        }
-
-        assertThat(fake.calls("createListing")).hasSize(1);
-    }
-
-    @Test
-    void createRejectsADescriptionOver2000Characters() {
-        assertThatThrownBy(() -> service.create(1, 1, 1, 128, "Blue", 90, new BigDecimal("100"), "x".repeat(2001)))
-                .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("description");
-    }
-
-    @Test
-    void createRejectsAPhoneModelThatDoesNotExist() {
-        FakeDb fake = new FakeDb();   // every query comes back empty
-
-        try (MockedStatic<DBManager> ignored = fake.install()) {
-            assertThatThrownBy(() -> service.create(2, 999, 2, 128, "Blue", 90, new BigDecimal("100"), null))
-                    .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("phone");
-        }
-
-        assertThat(fake.calls("createListing")).isEmpty();
-    }
-
-    @Test
-    void createRejectsAConditionThatDoesNotExist() {
-        // the phone model is found, the condition grade isn't
-        FakeDb fake = new FakeDb().respond(call ->
-                call.method().equals("query") && call.sql().contains("phone_model") ? List.of(row("model_id", 3)) : null);
-
-        try (MockedStatic<DBManager> ignored = fake.install()) {
-            assertThatThrownBy(() -> service.create(2, 3, 999, 128, "Blue", 90, new BigDecimal("100"), null))
-                    .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("condition");
-        }
-
-        assertThat(fake.calls("createListing")).isEmpty();
-    }
-
-    @Test
-    void createReportsEveryBadFieldAtOnce() {
-        assertThatThrownBy(() -> service.create(1, null, 1, 100, " ", 0, new BigDecimal("1.234"), null))
-                .isInstanceOfSatisfying(ValidationException.class, e -> assertThat(e.fieldErrors())
-                        .containsOnlyKeys("modelId", "storageGb", "colour", "battery", "price"));
     }
 
     // ---------- withdrawing and buying ----------

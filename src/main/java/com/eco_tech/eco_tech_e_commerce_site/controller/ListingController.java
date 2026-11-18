@@ -1,6 +1,7 @@
 package com.eco_tech.eco_tech_e_commerce_site.controller;
 
 import com.eco_tech.eco_tech_e_commerce_site.model.Listing;
+import com.eco_tech.eco_tech_e_commerce_site.service.ListingFilters;
 import com.eco_tech.eco_tech_e_commerce_site.service.ListingService;
 import com.eco_tech.eco_tech_e_commerce_site.service.ValidationException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -9,7 +10,9 @@ import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
 
 import java.math.BigDecimal;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 @Controller
@@ -23,23 +26,41 @@ public class ListingController {
     }
 
     // /listings or /listings?keyword=pixel&brand=Google&maxPrice=300&sort=price-low
+    //   plus the "Refine results" filters: &grade=1&grade=2&minEco=75&minBattery=90&storage=128
     @GetMapping
     public String showListings(@RequestParam(required = false) String keyword,
                                @RequestParam(required = false) String brand,
                                @RequestParam(required = false, name = "maxPrice") String maxPriceText,
                                @RequestParam(required = false) String sort,
+                               @RequestParam(required = false, name = "grade") List<String> gradeTexts,
+                               @RequestParam(required = false, name = "minEco") String minEcoText,
+                               @RequestParam(required = false, name = "minBattery") String minBatteryText,
+                               @RequestParam(required = false, name = "storage") String storageText,
                                Model model) {
 
-        // a max price that isn't a number (e.g. ?maxPrice=abc) is just ignored
+        // a max price or filter value that isn't a number (e.g. ?maxPrice=abc) is just ignored
         BigDecimal maxPrice = toDecimal(maxPriceText);
+        List<Integer> gradeIds = new ArrayList<>();
+        if (gradeTexts != null) {
+            for (String text : gradeTexts) {
+                Integer id = toInt(text);
+                if (id != null && !gradeIds.contains(id)) gradeIds.add(id);
+            }
+        }
+        ListingFilters filters = new ListingFilters(gradeIds, toInt(minEcoText), toInt(minBatteryText), toInt(storageText));
 
-        model.addAttribute("listings", listingService.search(keyword, brand, maxPrice, sort));
+        model.addAttribute("listings", listingService.search(keyword, brand, maxPrice, sort, filters));
+        model.addAttribute("grades", listingService.allGrades());   // the condition checkboxes
 
         // send the choices back so the form still shows what was picked
         model.addAttribute("keyword", keyword);
         model.addAttribute("brand", brand);
         model.addAttribute("maxPrice", maxPrice == null ? "" : maxPrice.toPlainString());
         model.addAttribute("sort", sort);
+        model.addAttribute("selectedGrades", filters.gradeIds());
+        model.addAttribute("minEco", filters.minEco());
+        model.addAttribute("minBattery", filters.minBattery());
+        model.addAttribute("storage", filters.storageGb());
         return "browse";
     }
 
