@@ -1,0 +1,142 @@
+package com.eco_tech.eco_tech_e_commerce_site.controller;
+
+import com.eco_tech.eco_tech_e_commerce_site.model.Listing;
+import com.eco_tech.eco_tech_e_commerce_site.model.User;
+import com.eco_tech.eco_tech_e_commerce_site.service.ListingService;
+import com.eco_tech.eco_tech_e_commerce_site.service.PaymentService;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.test.util.ReflectionTestUtils;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+
+import java.math.BigDecimal;
+import java.util.LinkedHashMap;
+import java.util.Map;
+
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.model;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.view;
+
+// None of these reach Stripe: every case stops before the Stripe call, so no key or internet is needed.
+class StripeCheckoutControllerTest {
+
+    private ListingService listingService;
+    private PaymentService paymentService;
+    private StripeCheckoutController controller;
+    private MockMvc mockMvc;
+
+    @BeforeEach
+    void setUp() {
+        listingService = mock(ListingService.class);
+        paymentService = mock(PaymentService.class);
+        controller = new StripeCheckoutController(listingService, paymentService);
+        // the real values come from application.properties, so set them by hand here
+        ReflectionTestUtils.setField(controller, "secretKey", "sk_test_fake");
+        ReflectionTestUtils.setField(controller, "webhookSecret", "whsec_fake");
+        ReflectionTestUtils.setField(controller, "baseUrl", "http://localhost:8080");
+        mockMvc = MockMvcBuilders.standaloneSetup(controller)
+                .setViewResolvers(TestViews.resolver())
+                .build();
+    }
+
+    private static Listing listing(int sellerId, Listing.Status status) {
+        Listing listing = new Listing();
+        listing.setId(5);
+        listing.setPrice(new BigDecimal("329.00"));
+        User seller = new User();
+        seller.setId(sellerId);
+        listing.setSeller(seller);
+        listing.setStatus(status);
+        return listing;
+    }
+
+    // a valid checkout form, with one box swapped out if you ask
+    private static MockHttpServletRequestBuilder form(String boxName, String boxValue) {
+        Map<String, String> params = new LinkedHashMap<>();
+        params.put("listingId", "5");
+        params.put("firstName", "Sam");
+        params.put("lastName", "Lee");
+        params.put("address", "1 High Street");
+        params.put("town", "Glasgow");
+        params.put("postcode", "G1 1AA");
+        params.put("email", "sam@example.com");
+        if (boxName != null) params.put(boxName, boxValue);
+
+        MockHttpServletRequestBuilder request = post("/checkout/stripe");
+        params.forEach((name, value) -> request.param(name, value));
+        return request;
+    }
+
+    @Test
+    void payingNeedsALogin() throws Exception {
+        mockMvc.perform(form(null, null))
+                .andExpect(redirectedUrl("/login"));
+
+        verifyNoInteractions(paymentService);
+    }
+
+    @Test
+    void aTooLongAddressGoesBackToTheFormInsteadOfCrashing() throws Exception {
+        mockMvc.perform(form("address", "a".repeat(256)).sessionAttr("userId", 9))
+                .andExpect(redirectedUrl("/checkout?listing=5&problem=too-long"));
+
+        verifyNoInteractions(paymentService);
+    }
+
+    @Test
+    void aTooLongPostcodeGoesBackToTheForm() throws Exception {
+        mockMvc.perform(form("postcode", "G".repeat(21)).sessionAttr("userId", 9))
+                .andExpect(redirectedUrl("/checkout?listing=5&problem=too-long"));
+    }
+
+    @Test
+    void aBlankBoxGoesBackToTheForm() throws Exception {
+        mockMvc.perform(form("town", "   ").sessionAttr("userId", 9))
+                .andExpect(redirectedUrl("/checkout?listing=5&problem=missing"));
+
+        verifyNoInteractions(paymentService);
+    }
+
+    @Test
+    void youCantPayForYourOwnListing() throws Exception {
+        when(listingService.getById(5)).thenReturn(listing(9, Listing.Status.active));
+
+        mockMvc.perform(form(null, null).sessionAttr("userId", 9))
+                .andExpect(view().name("checkout"))
+                .andExpect(model().attribute("error", "You can't buy your own listing."));
+    }
+
+    @Test
+    void youCantPayForAPhoneThatIsAlreadySold() throws Exception {
+        when(listingService.getById(5)).thenReturn(listing(2, Listing.Status.sold));
+
+        mockMvc.perform(form(null, null).sessionAttr("userId", 9))
+                .andExpect(model().attribute("error", "Sorry, that phone isn't available any more."));
+    }
+
+    @Test
+    void youCantPayWhileSomeoneElseIsPayingForTheSamePhone() throws Exception {
+        when(listingService.getById(5)).thenReturn(listing(2, Listing.Status.active));
+        when(paymentService.isHeldByAnotherBuyer(5, 9)).thenReturn(true);
+
+        mockMvc.perform(form(null, null).sessionAttr("userId", 9))
+                .andExpect(model().attribute("error",
+                        "Someone else is paying for that phone right now. Try again in a few minutes."));
+    }
+
+    @Test
+    void withoutAStripeKeyYouGetAFriendlyMessage() throws Exception {
+        ReflectionTestUtils.setField(controller, "secretKey", "");
+
+        mockMvc.perform(form(null, null).sessionAttr("userId", 9))
+                .andExpect(view().name("checkout"))
+                .andExpect(model().attribute("error",
+                        "Payments aren't set up on this computer yet (STRIPE_SECRET_KEY is missing)."));
+    }
+}

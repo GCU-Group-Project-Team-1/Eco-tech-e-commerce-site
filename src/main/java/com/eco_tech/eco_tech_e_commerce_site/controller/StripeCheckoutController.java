@@ -76,6 +76,13 @@ public class StripeCheckoutController {
         Integer userId = SessionUser.id(request);
         if (userId == null) return "redirect:/login";
 
+        // the page limits the boxes already, but anyone can skip that, so check here too.
+        // Too long would crash on the database column, so send them back to the form with a message.
+        String problem = checkDetails(firstName, lastName, address, town, postcode, email);
+        if (problem != null) {
+            return "redirect:/checkout?listing=" + listingId + "&problem=" + problem;
+        }
+
         if (secretKey.isBlank()) {
             model.addAttribute("error", "Payments aren't set up on this computer yet (STRIPE_SECRET_KEY is missing).");
             return "checkout";
@@ -248,7 +255,28 @@ public class StripeCheckoutController {
         return ResponseEntity.ok("received");
     }
 
-    // ---------- helper ----------
+    // ---------- helpers ----------
+
+    // these match the column sizes in the orders table (003_orders.sql) and the maxlength on checkout.html
+    static final int MAX_NAME = 60;
+    static final int MAX_ADDRESS = 255;
+    static final int MAX_TOWN = 100;
+    static final int MAX_POSTCODE = 20;
+    static final int MAX_EMAIL = 255;
+
+    // returns "missing" or "too-long", or null if everything is fine
+    private static String checkDetails(String firstName, String lastName, String address,
+                                       String town, String postcode, String email) {
+        String[] values = {firstName, lastName, address, town, postcode, email};
+        int[] limits = {MAX_NAME, MAX_NAME, MAX_ADDRESS, MAX_TOWN, MAX_POSTCODE, MAX_EMAIL};
+        for (String v : values) {
+            if (v == null || v.isBlank()) return "missing";
+        }
+        for (int i = 0; i < values.length; i++) {
+            if (values[i].trim().length() > limits[i]) return "too-long";
+        }
+        return null;
+    }
 
     // Stripe wants whole pence, so £329.00 becomes 32900
     private static SessionCreateParams.LineItem lineItem(String name, BigDecimal pounds) {

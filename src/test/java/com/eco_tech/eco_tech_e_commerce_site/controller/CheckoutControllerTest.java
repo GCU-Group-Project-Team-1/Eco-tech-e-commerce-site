@@ -10,15 +10,13 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 import java.math.BigDecimal;
 
-import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.model;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.view;
 
 class CheckoutControllerTest {
@@ -90,52 +88,34 @@ class CheckoutControllerTest {
                 .andExpect(model().attribute("error", "We couldn't find that phone."));
     }
 
-    // ---------- confirming the order ----------
-
     @Test
-    void confirmingNeedsALogin() throws Exception {
-        mockMvc.perform(post("/checkout")
-                        .param("listingId", "5").param("firstName", "Sam").param("email", "sam@example.com"))
-                .andExpect(redirectedUrl("/login"));
-
-        verify(listingService, never()).buy(anyInt(), anyInt());
-    }
-
-    @Test
-    void aSuccessfulOrderMarksThePhoneSoldAndShowsAReference() throws Exception {
+    void aTooLongDetailShowsAMessageAndKeepsTheForm() throws Exception {
         when(listingService.getById(5)).thenReturn(listing(2, Listing.Status.active));
-        when(listingService.buy(5, 9)).thenReturn(true);
 
-        mockMvc.perform(post("/checkout").sessionAttr("userId", 9)
-                        .param("listingId", "5").param("firstName", "Sam").param("email", "sam@example.com"))
-                .andExpect(view().name("checkout-done"))
-                .andExpect(model().attribute("orderRef", "EC-00005"))
-                .andExpect(model().attribute("firstName", "Sam"))
-                .andExpect(model().attribute("email", "sam@example.com"));
-
-        verify(listingService).buy(5, 9);
+        mockMvc.perform(get("/checkout").param("listing", "5").param("problem", "too-long")
+                        .sessionAttr("userId", 9))
+                .andExpect(view().name("checkout"))
+                .andExpect(model().attribute("formError",
+                        "One of your details is too long. Please shorten it and try again."))
+                .andExpect(model().attributeDoesNotExist("error"));
     }
 
     @Test
-    void ifSomeoneElseBoughtItFirstTheOrderFails() throws Exception {
+    void aMissingDetailShowsAMessage() throws Exception {
         when(listingService.getById(5)).thenReturn(listing(2, Listing.Status.active));
-        when(listingService.buy(5, 9)).thenReturn(false);
 
-        mockMvc.perform(post("/checkout").sessionAttr("userId", 9)
-                        .param("listingId", "5").param("firstName", "Sam").param("email", "sam@example.com"))
-                .andExpect(view().name("checkout"))
-                .andExpect(model().attribute("error", "Sorry, that phone isn't available any more."));
+        mockMvc.perform(get("/checkout").param("listing", "5").param("problem", "missing")
+                        .sessionAttr("userId", 9))
+                .andExpect(model().attribute("formError", "Please fill in every box."));
     }
 
-    @Test
-    void ordersForYourOwnListingNeverReachTheBuyStep() throws Exception {
-        when(listingService.getById(5)).thenReturn(listing(9, Listing.Status.active));
+    // ---------- paying ----------
 
+    // buying without paying used to live here. Now only POST /checkout/stripe can start a purchase.
+    @Test
+    void thereIsNoWayToBuyWithoutPayingAnyMore() throws Exception {
         mockMvc.perform(post("/checkout").sessionAttr("userId", 9)
                         .param("listingId", "5").param("firstName", "Sam").param("email", "sam@example.com"))
-                .andExpect(view().name("checkout"))
-                .andExpect(model().attribute("error", "You can't buy your own listing."));
-
-        verify(listingService, never()).buy(anyInt(), anyInt());
+                .andExpect(status().isMethodNotAllowed());
     }
 }

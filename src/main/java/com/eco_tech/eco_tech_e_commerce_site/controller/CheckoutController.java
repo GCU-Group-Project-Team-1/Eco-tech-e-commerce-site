@@ -2,11 +2,11 @@ package com.eco_tech.eco_tech_e_commerce_site.controller;
 
 import com.eco_tech.eco_tech_e_commerce_site.model.Listing;
 import com.eco_tech.eco_tech_e_commerce_site.service.ListingService;
+import com.eco_tech.eco_tech_e_commerce_site.service.PaymentService;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 
 import java.math.BigDecimal;
@@ -14,8 +14,9 @@ import java.math.BigDecimal;
 @Controller
 public class CheckoutController {
 
-    private static final BigDecimal BUYER_PROTECTION = new BigDecimal("4.95");
-    private static final BigDecimal DELIVERY = new BigDecimal("3.50");
+    // the fees live in PaymentService so the page and Stripe always show the same amounts
+    private static final BigDecimal BUYER_PROTECTION = PaymentService.BUYER_PROTECTION;
+    private static final BigDecimal DELIVERY = PaymentService.DELIVERY;
 
     private final ListingService listingService;
 
@@ -23,8 +24,12 @@ public class CheckoutController {
         this.listingService = listingService;
     }
 
+    // Showing the page is all this class does now. Paying happens in StripeCheckoutController
+    // (POST /checkout/stripe), so a phone is only marked sold after Stripe confirms the payment.
+    // "problem" is set when the form was sent back because a detail was missing or too long.
     @GetMapping("/checkout")
     public String checkout(@RequestParam("listing") Integer listingId,
+                           @RequestParam(value = "problem", required = false) String problem,
                            HttpServletRequest request,
                            Model model) {
 
@@ -32,34 +37,19 @@ public class CheckoutController {
         if (userId == null) return "redirect:/login";
 
         fillSummary(listingId, userId, model);
+
+        String message = problemMessage(problem);
+        if (message != null) model.addAttribute("formError", message);
         return "checkout";
     }
 
-    // no orders or payments tables yet, so the delivery details aren't saved
-    // and no money is taken, this just marks the phone as sold
-    @PostMapping("/checkout")
-    public String confirm(@RequestParam Integer listingId,
-                          @RequestParam String firstName,
-                          @RequestParam String email,
-                          HttpServletRequest request,
-                          Model model) {
-
-        Integer userId = SessionUser.id(request);
-        if (userId == null) return "redirect:/login";
-
-        Listing listing = fillSummary(listingId, userId, model);
-        if (listing == null) return "checkout";      // fillSummary already set the error
-
-        // buy() fails if someone else got there first
-        if (!listingService.buy(listingId, userId)) {
-            model.addAttribute("error", "Sorry, that phone isn't available any more.");
-            return "checkout";
-        }
-
-        model.addAttribute("firstName", firstName);
-        model.addAttribute("email", email);
-        model.addAttribute("orderRef", "EC-" + String.format("%05d", listingId));
-        return "checkout-done";
+    private static String problemMessage(String problem) {
+        if (problem == null) return null;
+        return switch (problem) {
+            case "too-long" -> "One of your details is too long. Please shorten it and try again.";
+            case "missing" -> "Please fill in every box.";
+            default -> null;
+        };
     }
 
     // loads the listing and the price breakdown, returns null if it can't be bought

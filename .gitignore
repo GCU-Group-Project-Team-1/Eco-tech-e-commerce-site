@@ -1,0 +1,10 @@
+target/
+
+# editor and OS files
+.idea/
+*.iml
+.DS_Store
+Thumbs.db
+
+# secrets
+.env
