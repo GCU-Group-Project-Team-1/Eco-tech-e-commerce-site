@@ -16,18 +16,19 @@
 			<div class="product-layout" style="padding-top:0;grid-template-columns:1.2fr .8fr" th:if="${listing != null and (error == null)}">
 				<section>
 					<h2>Delivery details</h2>
-					<form class="form-panel" th:action="@{/checkout}" action="/checkout" method="post" novalidate>
+					<p class="notice" th:if="${formError}" th:text="${formError}">One of your details is too long. Please shorten it and try again.</p>
+					<form class="form-panel" th:action="@{/checkout/stripe}" action="/checkout/stripe" method="post">
 						<input type="hidden" name="listingId" th:value="${listing.id}">
 						<div class="form-grid">
-							<div th:classappend="${fieldErrors?.get('firstName') != null} ? 'has-error'" class="field"><label for="first-name">First name</label><input id="first-name" name="firstName" autocomplete="given-name" maxlength="60" required th:value="${form?.get('firstName')}"><p class="field-error" th:if="${fieldErrors?.get('firstName') != null}" th:text="${fieldErrors.get('firstName')}">Error</p></div>
-							<div th:classappend="${fieldErrors?.get('lastName') != null} ? 'has-error'" class="field"><label for="last-name">Last name</label><input id="last-name" name="lastName" autocomplete="family-name" maxlength="60" required th:value="${form?.get('lastName')}"><p class="field-error" th:if="${fieldErrors?.get('lastName') != null}" th:text="${fieldErrors.get('lastName')}">Error</p></div>
-							<div th:classappend="${fieldErrors?.get('address') != null} ? 'has-error'" class="field field-full"><label for="address">Address</label><input id="address" name="address" autocomplete="street-address" maxlength="255" required th:value="${form?.get('address')}"><p class="field-error" th:if="${fieldErrors?.get('address') != null}" th:text="${fieldErrors.get('address')}">Error</p></div>
-							<div th:classappend="${fieldErrors?.get('town') != null} ? 'has-error'" class="field"><label for="town">Town / city</label><input id="town" name="town" autocomplete="address-level2" maxlength="100" required th:value="${form?.get('town')}"><p class="field-error" th:if="${fieldErrors?.get('town') != null}" th:text="${fieldErrors.get('town')}">Error</p></div>
-							<div th:classappend="${fieldErrors?.get('postcode') != null} ? 'has-error'" class="field"><label for="postcode">Postcode</label><input id="postcode" name="postcode" autocomplete="postal-code" maxlength="8" pattern="[A-Za-z]{1,2}[0-9][A-Za-z0-9]? ?[0-9][A-Za-z]{2}" title="A UK postcode, e.g. G4 0BA" required th:value="${form?.get('postcode')}"><p class="field-error" th:if="${fieldErrors?.get('postcode') != null}" th:text="${fieldErrors.get('postcode')}">Error</p></div>
-							<div th:classappend="${fieldErrors?.get('email') != null} ? 'has-error'" class="field field-full"><label for="email">Email for updates</label><input id="email" name="email" type="email" autocomplete="email" maxlength="255" required th:value="${form?.get('email')}"><p class="field-error" th:if="${fieldErrors?.get('email') != null}" th:text="${fieldErrors.get('email')}">Error</p></div>
+							<div class="field"><label for="first-name">First name</label><input id="first-name" name="firstName" autocomplete="given-name" maxlength="60" required></div>
+							<div class="field"><label for="last-name">Last name</label><input id="last-name" name="lastName" autocomplete="family-name" maxlength="60" required></div>
+							<div class="field field-full"><label for="address">Address</label><input id="address" name="address" autocomplete="street-address" maxlength="255" required></div>
+							<div class="field"><label for="town">Town / city</label><input id="town" name="town" autocomplete="address-level2" maxlength="100" required></div>
+							<div class="field"><label for="postcode">Postcode</label><input id="postcode" name="postcode" autocomplete="postal-code" maxlength="20" required></div>
+							<div class="field field-full"><label for="email">Email for updates</label><input id="email" name="email" type="email" autocomplete="email" maxlength="255" required></div>
 						</div>
-						<p class="form-note" style="margin-top:17px">Payment isn't connected yet, so no money is taken.</p>
-						<button class="button" type="submit" style="margin-top:8px">Confirm order <span aria-hidden="true">&rarr;</span></button>
+						<p class="form-note" style="margin-top:17px">You'll pay securely on Stripe's page next. We never see your card details.</p>
+						<button class="button" type="submit" style="margin-top:8px">Pay with Stripe <span aria-hidden="true">&rarr;</span></button>
 					</form>
 				</section>
 				<aside>
