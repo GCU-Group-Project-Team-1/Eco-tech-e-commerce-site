@@ -8,16 +8,16 @@
 </head>
 <body>
 	<header th:replace="~{fragments/header :: siteHeader('')}"></header>
-	<main class="auth-layout">
+	<main class="auth-layout login-layout signup-layout">
 		<aside class="auth-aside"><p class="eyebrow">A BETTER WAY TO BUY TECH</p><h1>Good tech<br>keeps <em>going.</em></h1><p>Join a community giving quality phones a second life, and making better choices easier.</p><span class="muted">Your account is free. Your impact adds up.</span></aside>
 		<section aria-labelledby="signup-title"><p class="eyebrow">WELCOME ABOARD</p><h2 id="signup-title">Create your account</h2><p class="muted">Start buying and selling in minutes.</p>
 			<p class="notice" th:if="${error}" th:text="${error}">That email is already registered.</p>
-			<form class="form-panel" th:action="@{/signup}" action="/signup" method="post">
+			<form class="form-panel" th:action="@{/signup}" action="/signup" method="post" novalidate>
 				<div class="form-grid">
-					<div class="field field-full"><label for="full-name">Full name</label><input id="full-name" name="displayName" maxlength="60" autocomplete="name" placeholder="Alex Morgan" th:value="${displayName}" required></div>
-					<div class="field field-full"><label for="email">Email address</label><input id="email" name="email" type="email" autocomplete="email" placeholder="you@example.com" th:value="${email}" required></div>
-					<div class="field"><label for="password">Password</label><input id="password" name="password" type="password" autocomplete="new-password" minlength="8" placeholder="8 characters minimum" required></div>
-					<div class="field"><label for="confirm-password">Confirm password</label><input id="confirm-password" name="confirmPassword" type="password" autocomplete="new-password" minlength="8" placeholder="Enter it again" required></div>
+					<div th:classappend="${fieldErrors?.get('displayName') != null} ? 'has-error'" class="field field-full"><label for="full-name">Full name</label><input id="full-name" name="displayName" maxlength="60" autocomplete="name" placeholder="Alex Morgan" th:value="${displayName}" required><p class="field-error" th:if="${fieldErrors?.get('displayName') != null}" th:text="${fieldErrors.get('displayName')}">Error</p></div>
+					<div th:classappend="${fieldErrors?.get('email') != null} ? 'has-error'" class="field field-full"><label for="email">Email address</label><input id="email" name="email" type="email" autocomplete="email" maxlength="255" placeholder="you@example.com" th:value="${email}" required><p class="field-error" th:if="${fieldErrors?.get('email') != null}" th:text="${fieldErrors.get('email')}">Error</p></div>
+					<div th:classappend="${fieldErrors?.get('password') != null} ? 'has-error'" class="field"><label for="password">Password</label><input id="password" name="password" type="password" autocomplete="new-password" minlength="8" maxlength="72" placeholder="8 characters minimum" required><p class="field-error" th:if="${fieldErrors?.get('password') != null}" th:text="${fieldErrors.get('password')}">Error</p></div>
+					<div th:classappend="${fieldErrors?.get('confirmPassword') != null} ? 'has-error'" class="field"><label for="confirm-password">Confirm password</label><input id="confirm-password" name="confirmPassword" type="password" autocomplete="new-password" minlength="8" maxlength="72" placeholder="Enter it again" required><p class="field-error" th:if="${fieldErrors?.get('confirmPassword') != null}" th:text="${fieldErrors.get('confirmPassword')}">Error</p></div>
 				</div>
 				<p class="form-note" style="margin:16px 0 0">By creating an account, you agree to our <a class="quiet-link" href="/help">terms and privacy policy</a>.</p>
 				<div class="form-actions"><button class="button" type="submit">Create account <span aria-hidden="true">&rarr;</span></button><span class="form-note">Already joined? <a class="quiet-link" href="/login">Log in</a></span></div>

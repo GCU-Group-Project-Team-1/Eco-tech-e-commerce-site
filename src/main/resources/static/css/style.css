@@ -217,12 +217,12 @@ p {
 .new-listings-inner {
   display: flex;
   align-items: center;
-  gap: 40px;
-  padding: 50px 0;
+  gap: 28px;
+  padding: 40px 0;
 }
 
 .new-listings-inner > div:first-child {
-  width: 50%;
+  width: 44%;
 }
 
 .new-listings h2 em,
@@ -235,26 +235,39 @@ p {
 }
 
 .new-phone {
-  width: 50%;
+  width: 52%;
+  max-width: 480px;
+  padding: 12px;
   background-color: white;
   color: var(--text);
-  border-radius: 6px;
+  border: 1px solid rgba(0, 0, 0, 0.08);
+  border-radius: 18px;
   overflow: hidden;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.12);
 }
 
 .new-phone img {
+  display: block;
   width: 100%;
-  height: 200px;
-  object-fit: cover;
+  height: 310px;
+  padding: 14px;
+  background-color: #f3f5f2;
+  border-radius: 13px;
+  object-fit: contain;
 }
 
-.new-phone div {
-  padding: 15px;
+.new-phone > div {
+  padding: 16px 6px 6px;
 }
 
 .new-phone div span,
 .new-phone div strong {
   display: block;
+}
+
+.new-phone .condition-tag {
+  color: var(--text);
+  background-color: var(--pale-green);
 }
 
 .sell-banner {
@@ -273,19 +286,29 @@ p {
 
 .phone-card {
   border: 1px solid var(--border);
-  border-radius: 6px;
+  border-radius: 14px;
   overflow: hidden;
 }
 
+/* The card clips the image corners, so the image itself has no radius.
+   (Two different radii here were leaving visible lines in the top corners.) */
 .phone-image {
+  display: flex;
+  align-items: center;
+  justify-content: center;
   height: 220px;
-  background-color: var(--light);
+  background-color: #ffffff;
+  border-radius: 0;
+  overflow: hidden;
 }
 
+/* Product photos are small, so show them whole rather than stretching/cropping */
 .phone-image img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
+  width: auto;
+  height: auto;
+  max-width: 160px;
+  max-height: 212px;
+  object-fit: contain;
 }
 
 .phone-card-body {
@@ -415,6 +438,20 @@ p {
   height: 100px;
 }
 
+/* a field the server said is wrong: red border, message underneath */
+.field.has-error input,
+.field.has-error select,
+.field.has-error textarea {
+  border-color: #c0392b;
+  box-shadow: 0 0 0 1px #c0392b;
+}
+
+.field-error {
+  margin: 4px 0 0;
+  color: #c0392b;
+  font-size: 13px;
+}
+
 .form-actions {
   display: flex;
   align-items: center;
@@ -444,8 +481,48 @@ p {
   font-size: 30px;
 }
 
+.login-layout .auth-aside h1 em,
+.login-layout .auth-aside .quiet-link {
+  color: #000000;
+}
+
+.signup-layout .auth-aside .eyebrow,
+.signup-layout .auth-aside h1 em {
+  color: var(--green);
+}
+
 .auth-layout .form-panel {
   width: 60%;
+}
+
+/* Give the login form more room without changing its contents. */
+.login-layout {
+  max-width: 1040px;
+  align-items: center;
+  gap: 48px;
+}
+
+.login-layout .auth-aside {
+  width: 38%;
+  flex-shrink: 0;
+}
+
+.login-layout > section {
+  flex: 1;
+  min-width: 0;
+}
+
+.login-layout .form-panel {
+  width: 100%;
+  max-width: none;
+  padding: 32px;
+  border-radius: 10px;
+}
+
+.login-layout .field input {
+  min-height: 50px;
+  padding: 13px 14px;
+  border-radius: 7px;
 }
 
 /* ===== Browse page ===== */
@@ -824,5 +901,11 @@ p {
 
   .field-full {
     grid-column: 1 / 2;
+  }
+
+  .login-layout .auth-aside,
+  .login-layout > section,
+  .login-layout .form-panel {
+    width: 100%;
   }
 }

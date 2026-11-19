@@ -1,3 +1,4 @@
+# Maven build output - rebuilt every time you run the app
 target/
 
 # editor and OS files
@@ -5,6 +6,7 @@ target/
 *.iml
 .DS_Store
 Thumbs.db
+.vscode/
 
 # secrets
 .env

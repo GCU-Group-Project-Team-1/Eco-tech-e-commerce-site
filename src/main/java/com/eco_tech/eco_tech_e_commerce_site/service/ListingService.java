@@ -10,8 +10,10 @@ import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 @Service
 public class ListingService {
@@ -20,7 +22,7 @@ public class ListingService {
     private static final String LISTING_SELECT = """
             SELECT pl.listing_id, pl.seller_id, pl.price, pl.colour, pl.storage_gb,
                    pl.battery_health_pct, pl.notes, pl.status, pl.created_at,
-                   pm.model_id, pm.brand, pm.model_name,
+                   pm.model_id, pm.brand, pm.model_name, pm.image_url,
                    cg.grade_id, cg.name AS grade_name, cg.points AS grade_points,
                    ls.total_pts, ls.battery_pts, ls.condition_pts, ls.packaging_pts, ls.charger_pts
             FROM phone_listing pl
@@ -36,6 +38,12 @@ public class ListingService {
             "price-low", "pl.price ASC, pl.listing_id DESC",
             "price-high", "pl.price DESC, pl.listing_id DESC",
             "eco", "ls.total_pts DESC, pl.listing_id DESC");
+
+    // limits that match the phone_listing columns and the sell form
+    private static final Set<Integer> STORAGE_SIZES = Set.of(64, 128, 256, 512, 1024);
+    private static final int MAX_COLOUR = 30;                                    // colour varchar(30)
+    private static final int MAX_NOTES = 2000;                                   // same as the form's maxlength
+    private static final BigDecimal MAX_PRICE = new BigDecimal("99999999.99");   // price decimal(10,2)
 
     // ---------- reading ----------
 
@@ -111,12 +119,41 @@ public class ListingService {
     public Integer create(Integer sellerId, Integer modelId, Integer gradeId, Integer storageGb,
                           String colour, Integer battery, BigDecimal price, String notes) {
 
-        if (!hasText(colour)) throw new IllegalArgumentException("Enter a colour.");
-        if (storageGb == null || storageGb <= 0) throw new IllegalArgumentException("Choose a storage size.");
-        if (battery == null || battery < 1 || battery > 100) {
-            throw new IllegalArgumentException("Battery health should be between 1 and 100.");
+        // collect every problem at once (keyed by the form field's name) so the page can show them all
+        Map<String, String> errors = new LinkedHashMap<>();
+        if (modelId == null) errors.put("modelId", "Choose your phone from the list.");
+        if (storageGb == null || !STORAGE_SIZES.contains(storageGb)) errors.put("storageGb", "Choose a storage size.");
+        if (!hasText(colour)) {
+            errors.put("colour", "Enter a colour.");
+        } else if (colour.trim().length() > MAX_COLOUR) {
+            errors.put("colour", "The colour can be " + MAX_COLOUR + " characters at most.");
         }
-        if (price == null || price.signum() <= 0) throw new IllegalArgumentException("Enter a price above 0.");
+        if (gradeId == null) errors.put("gradeId", "Choose the phone's condition.");
+        if (battery == null || battery < 1 || battery > 100) {
+            errors.put("battery", "Battery health should be between 1 and 100.");
+        }
+        if (price == null || price.signum() <= 0) {
+            errors.put("price", "Enter a price above 0.");
+        } else if (price.compareTo(MAX_PRICE) > 0) {
+            errors.put("price", "That price is too high.");
+        } else if (price.stripTrailingZeros().scale() > 2) {
+            errors.put("price", "The price can only go down to pence (2 decimal places).");
+        }
+        if (notes != null && notes.trim().length() > MAX_NOTES) {
+            errors.put("notes", "The description can be " + MAX_NOTES + " characters at most.");
+        }
+        if (!errors.isEmpty()) throw new ValidationException(errors);
+
+        // only ask the database once everything else is fine
+        if (Sql.run(() -> DBManager.query(
+                "SELECT model_id FROM phone_model WHERE model_id = ?", modelId)).isEmpty()) {
+            errors.put("modelId", "Choose your phone from the list.");
+        }
+        if (Sql.run(() -> DBManager.query(
+                "SELECT grade_id FROM condition_grades WHERE grade_id = ?", gradeId)).isEmpty()) {
+            errors.put("gradeId", "Choose the phone's condition.");
+        }
+        if (!errors.isEmpty()) throw new ValidationException(errors);
 
         Sql.run(() -> DBManager.createListing(
                 sellerId, modelId, gradeId, price.doubleValue(), colour.trim(), storageGb, battery));
@@ -184,6 +221,7 @@ public class ListingService {
         model.setId(Sql.toInt(row.get("model_id")));
         model.setBrand((String) row.get("brand"));
         model.setModelName((String) row.get("model_name"));
+	model.setImageUrl((String) row.get("image_url"));
         listing.setModel(model);
 
         ConditionGrade grade = new ConditionGrade();

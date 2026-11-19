@@ -2,6 +2,7 @@ package com.eco_tech.eco_tech_e_commerce_site.controller;
 
 import com.eco_tech.eco_tech_e_commerce_site.model.User;
 import com.eco_tech.eco_tech_e_commerce_site.service.AuthService;
+import com.eco_tech.eco_tech_e_commerce_site.service.ValidationException;
 import jakarta.servlet.http.HttpSession;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -9,8 +10,13 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
+import java.util.Map;
+
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -109,5 +115,46 @@ class AuthControllerTest {
                 .andReturn();
 
         assertThat(result.getRequest().getSession(false)).isNull();
+    }
+
+    // ---------- one message per field ----------
+
+    @Test
+    void badSignupFieldsAreSentBackOneMessageEach() throws Exception {
+        when(authService.signUp("Alex", "nope", "short", "short"))
+                .thenThrow(new ValidationException(Map.of(
+                        "email", "Enter a valid email address.",
+                        "password", "Your password needs at least 8 characters.")));
+
+        mockMvc.perform(post("/signup")
+                        .param("displayName", "Alex").param("email", "nope")
+                        .param("password", "short").param("confirmPassword", "short"))
+                .andExpect(view().name("signup"))
+                .andExpect(model().attribute("fieldErrors", Map.of(
+                        "email", "Enter a valid email address.",
+                        "password", "Your password needs at least 8 characters.")))
+                .andExpect(model().attributeDoesNotExist("error"))
+                .andExpect(model().attribute("displayName", "Alex"));
+    }
+
+    @Test
+    void anEmptyLoginFormGetsAMessageUnderEachBoxAndNeverChecksTheDatabase() throws Exception {
+        mockMvc.perform(post("/login").param("email", " ").param("password", ""))
+                .andExpect(view().name("login"))
+                .andExpect(model().attribute("fieldErrors", Map.of(
+                        "email", "Enter your email address.",
+                        "password", "Enter your password.")))
+                .andExpect(model().attributeDoesNotExist("error"));
+
+        verify(authService, never()).login(any(), any());
+    }
+
+    @Test
+    void aLoginEmailWithoutAnAtSignIsRejected() throws Exception {
+        mockMvc.perform(post("/login").param("email", "alex").param("password", "password1"))
+                .andExpect(model().attribute("fieldErrors", Map.of("email", "Enter a valid email address.")))
+                .andExpect(model().attribute("email", "alex"));
+
+        verify(authService, never()).login(any(), any());
     }
 }
