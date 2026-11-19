@@ -37,6 +37,13 @@
             <scope>runtime</scope>
         </dependency>
 
+        <!-- Stripe payments (hosted Checkout). If Maven can't find this version, use the latest from search.maven.org -->
+        <dependency>
+            <groupId>com.stripe</groupId>
+            <artifactId>stripe-java</artifactId>
+            <version>29.0.0</version>
+        </dependency>
+
         <!-- just for BCrypt password hashing, not the full security setup -->
         <dependency>
             <groupId>org.springframework.security</groupId>
