@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<title>Sell a phone | Eco-Tech</title>
+	<link rel="stylesheet" href="../static/css/style.css" th:href="@{/css/style.css}">
+</head>
+<body>
+	<header th:replace="~{fragments/header :: siteHeader('sell')}"></header>
+	<main>
+		<section class="page-hero"><div class="wrap"><p class="eyebrow">KEEP GOOD TECH IN MOTION</p><h1>Give your phone<br><em>a good next chapter.</em></h1><p>Tell its story, show its condition and set your price.</p></div></section>
+		<div class="content-wrap">
+			<form class="form-panel" th:action="@{/listings/new/phone}" action="/listings/new/phone" method="get" novalidate>
+				<p class="step-label">Step 1 of 2</p>
+				<h2>Which phone are you selling?</h2>
+				<p class="muted">Pick it from our list and we'll fill in its specs and photo for you.</p>
+				<div class="form-grid">
+					<div class="field field-full" th:classappend="${fieldErrors?.get('model') != null} ? 'has-error'"><label for="model">Your phone</label>
+						<select id="model" name="model">
+							<option value="">Choose your phone</option>
+							<optgroup th:each="entry : ${modelsByBrand}" th:label="${entry.key}" label="Apple">
+								<option th:each="m : ${entry.value}" th:value="${m.id}" th:text="${m.brand} + ' ' + ${m.modelName}">Apple iPhone 13</option>
+							</optgroup>
+						</select><p class="field-error" th:if="${fieldErrors?.get('model') != null}" th:text="${fieldErrors.get('model')}">Error</p></div>
+				</div>
+				<div class="form-actions"><button class="button" type="submit">Continue <span aria-hidden="true">&rarr;</span></button></div>
+				<p class="sell-other">Can't find it? <a class="quiet-link" th:href="@{/listings/new/other}" href="/listings/new/other">My phone isn't in the list &rarr;</a></p>
+			</form>
+		</div>
+	</main>
+	<footer th:replace="~{fragments/footer :: siteFooter}"></footer>
+</body>
+</html>

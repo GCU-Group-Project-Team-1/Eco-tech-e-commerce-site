@@ -6,10 +6,25 @@ By Himmat, Abdul, Ashton, Narcisse, Hamilton ,Jack, Yusra
 
 ##Running backend: WHAT YOU NEED
 
+HEAD
+
+
+##Running backend:
+WHAT YOU NEED
+- Java 21 or newer (check with: java -version)
+- XAMPP with MySQL/MariaDB running
+- The phone_data database imported from src/main/resources/sql/phone_data.sql
+- Already imported an older copy? Also run src/main/resources/sql/migrations/001_cleanup_and_images.sql once
+  (removes the old website's leftover columns/tables and adds phone_model.image_url)
+- Then run src/main/resources/sql/migrations/004_sell_flow.sql once (needed even after a fresh import of phone_data.sql)
+  (storage sizes and 2024 reference prices for the sell form, a RAM column, and listings for phones that aren't in our list)
+- Then run src/main/resources/sql/migrations/005_reference_price_fallback.sql once (reference prices for every phone, not just Amazon UK ones)
+
 Java 21 or newer (check with: java -version)
 XAMPP with MySQL/MariaDB running
 The phone_data database imported from src/main/resources/sql/phone_data.sql
 Already imported an older copy? Also run src/main/resources/sql/migrations/001_cleanup_and_images.sql once (removes the old website's leftover columns/tables and adds phone_model.image_url)
+44e98cae14e9f390f1221e40a202ec89ee6ef836
 
 RUN IT
 
@@ -42,6 +57,22 @@ The header and footer live in templates/fragments. Change them there, not per pa
 don't rename form input names, the Java reads them: login: email, password signup: displayName, email, password, confirmPassword sell: modelId, storageGb, colour, gradeId, battery, price, notes checkout: listingId, firstName, lastName, address, town, postcode, email browse search: keyword, brand, maxPrice
 If you add a column or table, tell me so I can update the Java.
 
+HEAD
+CODE LAYOUT (src/main/java/.../eco_tech_e_commerce_site)
+controller/ = the URLs, service/ = the logic and SQL, model/ = data classes,
+database/DBManager = database access.
+Don't run DBManager's main(), it adds and deletes test rows.
+
+SELL FORM DATA (migrations/004_sell_flow.sql)
+- Storage sizes and reference prices: Kaggle "Phones 2024" dataset (processed_data2.csv), the same dataset as the phone specs.
+  Storage sizes are the ones each phone appears with in the dataset (shops' 2024 stock, so some sizes can be missing; the form has an "Other" option).
+  Reference price = the lowest Amazon UK price for that phone and storage size in the dataset (004).
+  Where Amazon UK has none (005): the only shop's lowest price, or the median of each shop's lowest price when several shops have one.
+  A storage size that isn't in the dataset ("Other") uses the phone's nearest listed size.
+- The dataset's prices are in US dollars. price_gbp is derived: price_usd x 0.783, the IRS 2024 yearly average
+  exchange rate (pounds per US dollar): https://www.irs.gov/individuals/international-taxpayers/yearly-average-currency-exchange-rates
+- Sellers who ask more than 90% of the reference price get a warning they can tick past. It isn't a hard limit.
+
 PHONE IMAGES The files are in src/main/resources/static/images/phones Browse and product pages show it.
 
 CODE LAYOUT (src/main/java/.../eco_tech_e_commerce_site) controller/ = the URLs, service/ = the logic and SQL, model/ = data classes, database/DBManager = database access. Don't run DBManager's main(), it adds and deletes test rows.
@@ -56,3 +87,4 @@ Flow: Buy now > checkout form (POST /checkout/stripe) > Stripe's page > /checkou
 Webhook (optional backup if the buyer closes the page): install the Stripe CLI, run stripe listen --forward-to localhost:8080/stripe/webhook then set the whsec_... it prints as STRIPE_WEBHOOK_SECRET and restart the site.
 Fees (buyer protection, delivery) are defined once, in PaymentService.
 Checkout form boxes have maxlength matching the orders table columns, and the server checks them too.
+44e98cae14e9f390f1221e40a202ec89ee6ef836

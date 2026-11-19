@@ -22,6 +22,12 @@ public class Listing {
 
     private Integer storageGb;
 
+    private Integer ramGb;
+
+    // true when the seller typed the phone in themselves (it isn't in phone_model),
+    // so it has no specs and the photo is a stock placeholder
+    private boolean customPhone;
+
     private String imei;
 
     private Integer batteryHealthPct;
@@ -108,4 +114,10 @@ public class Listing {
 
     public ListingScore getScore() { return score; }
     public void setScore(ListingScore score) { this.score = score; }
+
+    public Integer getRamGb() { return ramGb; }
+    public void setRamGb(Integer ramGb) { this.ramGb = ramGb; }
+
+    public boolean isCustomPhone() { return customPhone; }
+    public void setCustomPhone(boolean customPhone) { this.customPhone = customPhone; }
 }

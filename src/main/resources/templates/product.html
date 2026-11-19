@@ -9,7 +9,7 @@
 <body>
 	<header th:replace="~{fragments/header :: siteHeader('browse')}"></header>
 	<main class="content-wrap product-layout">
-		<section class="product-gallery" aria-label="Phone photos"><img th:src="${listing.model.imageUrl != null} ? ${listing.model.imageUrl} : 'https://images.unsplash.com/photo-1598327105666-5b89351aff97?auto=format&fit=crop&w=1100&q=85'" th:alt="${listing.model.brand} + ' ' + ${listing.model.modelName}" src="https://images.unsplash.com/photo-1598327105666-5b89351aff97?auto=format&fit=crop&w=1100&q=85" alt="Phone front and back"></section>
+		<section class="product-gallery" aria-label="Phone photos"><img th:src="${listing.model.imageUrl != null} ? ${listing.model.imageUrl} : 'https://images.unsplash.com/photo-1598327105666-5b89351aff97?auto=format&fit=crop&w=1100&q=85'" th:alt="${listing.model.brand} + ' ' + ${listing.model.modelName}" src="https://images.unsplash.com/photo-1598327105666-5b89351aff97?auto=format&fit=crop&w=1100&q=85" alt="Phone front and back"><p class="stock-photo-note" th:if="${listing.customPhone}">This is a stock photo, not the actual phone. Ask the seller if you'd like to see real photos.</p></section>
 		<section class="product-detail" aria-labelledby="product-title">
 			<p class="eyebrow" th:text="'LISTED BY ' + ${#strings.toUpperCase(listing.seller.displayName)}">LISTED BY JAMIE</p>
 			<h1 id="product-title"><span th:text="${listing.model.brand} + ' ' + ${listing.model.modelName}">iPhone 13</span><br><em th:text="${listing.storageGb} + 'GB, ' + ${listing.colour}">128GB, Midnight</em></h1>
@@ -42,12 +42,13 @@
 					<tr th:if="${listing.model.os != null}"><td>Operating system</td><td th:text="${listing.model.os}">iOS 15</td></tr>
 					<tr th:if="${listing.model.displaySizeIn != null}"><td>Display</td><td th:text="${listing.model.displaySizeIn} + ' inch ' + (${listing.model.displayType} ?: '')">6.1 inch OLED</td></tr>
 					<tr th:if="${listing.model.chipset != null}"><td>Chipset</td><td th:text="${listing.model.chipset}">Apple A15</td></tr>
-					<tr th:if="${listing.model.ramOptions != null}"><td>RAM</td><td th:text="${listing.model.ramOptions}">4GB</td></tr>
+					<tr th:if="${listing.ramGb != null or listing.model.ramOptions != null}"><td>RAM</td><td th:text="${listing.ramGb != null} ? ${listing.ramGb} + 'GB' : ${listing.model.ramOptions}">4GB</td></tr>
 					<tr th:if="${listing.model.batteryMah != null}"><td>Battery</td><td th:text="${listing.model.batteryMah} + ' mAh'">3240 mAh</td></tr>
 					<tr th:if="${listing.model.weightG != null}"><td>Weight</td><td th:text="${listing.model.weightG} + ' g'">174 g</td></tr>
 					<tr th:if="${listing.model.repairabilityIndex != null}"><td>Repairability index</td><td th:text="${listing.model.repairabilityIndex}">7.0</td></tr>
 					<tr th:if="${listing.model.energyClass != null}"><td>Energy class</td><td th:text="${listing.model.energyClass}">A</td></tr>
-					<tr><td>NFC</td><td th:text="${listing.model.nfc} ? 'Yes' : 'No'">Yes</td></tr>
+					<tr th:unless="${listing.customPhone}"><td>NFC</td><td th:text="${listing.model.nfc} ? 'Yes' : 'No'">Yes</td></tr>
+						<tr th:if="${listing.customPhone}"><td colspan="2">This phone isn't in our catalogue, so we don't have its full specs.</td></tr>
 				</tbody>
 			</table>
 		</section>
