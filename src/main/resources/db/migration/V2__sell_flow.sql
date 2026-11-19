@@ -1,6 +1,6 @@
--- 004: data for the step-by-step sell form.
--- Run once on an existing phone_data database, AFTER 001 and 002 (phpMyAdmin: select phone_data, then Import).
--- Safe to run more than once.
+-- V2 (was 004_sell_flow.sql): data for the step-by-step sell form.
+-- Flyway runs this automatically when the app starts. It's safe to run more than once, so databases
+-- where 004 was already imported by hand are fine.
 --
 -- 1. phone_listing: switches to utf8mb4, colour can be 60 characters (two real colour names are over 30),
 --    new ram_gb column, and model_id becomes optional so a listing can be for a phone that isn't in
