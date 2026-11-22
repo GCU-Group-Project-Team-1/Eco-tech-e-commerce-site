@@ -83,11 +83,9 @@
 						<legend class="field-label"><label for="storage">Storage</label></legend>
 						<select id="storage" name="storage" form="search-form">
 							<option value="">Any</option>
-							<option value="64" th:selected="${storage == 64}">64GB</option>
-							<option value="128" th:selected="${storage == 128}">128GB</option>
-							<option value="256" th:selected="${storage == 256}">256GB</option>
-							<option value="512" th:selected="${storage == 512}">512GB</option>
-							<option value="1024" th:selected="${storage == 1024}">1TB</option>
+							<!-- the sizes phones for sale actually have, so "Other" sizes from the sell form are included -->
+							<option th:each="gb : ${storageSizes}" th:value="${gb}" th:selected="${storage == gb}"
+							        th:text="${gb % 1024 == 0} ? ${gb / 1024} + 'TB' : ${gb} + 'GB'">128GB</option>
 						</select>
 					</fieldset>
 
@@ -120,6 +118,7 @@
 									<img th:alt="${listing.model.modelName}"
 										th:src="${listing.model.imageUrl != null} ? ${listing.model.imageUrl} : 'https://images.unsplash.com/photo-1598327105666-5b89351aff97?auto=format&fit=crop&w=750&q=80'"
 								     src="https://images.unsplash.com/photo-1598327105666-5b89351aff97?auto=format&fit=crop&w=750&q=80" alt="Phone">
+								<span class="stock-photo-tag" th:if="${listing.customPhone}">Stock photo</span>
 							</a>
 							<div class="phone-card-body">
 								<div class="card-topline">

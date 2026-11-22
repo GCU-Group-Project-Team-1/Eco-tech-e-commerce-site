@@ -37,6 +37,23 @@
             <scope>runtime</scope>
         </dependency>
 
+        <!-- Flyway: runs the SQL files in src/main/resources/db/migration when the app starts -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-flyway</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.flywaydb</groupId>
+            <artifactId>flyway-mysql</artifactId>
+        </dependency>
+
+        <!-- Stripe payments (hosted Checkout). If Maven can't find this version, use the latest from search.maven.org -->
+        <dependency>
+            <groupId>com.stripe</groupId>
+            <artifactId>stripe-java</artifactId>
+            <version>29.0.0</version>
+        </dependency>
+
         <!-- just for BCrypt password hashing, not the full security setup -->
         <dependency>
             <groupId>org.springframework.security</groupId>

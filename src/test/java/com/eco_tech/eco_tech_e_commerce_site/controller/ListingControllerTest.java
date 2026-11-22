@@ -1,10 +1,14 @@
 package com.eco_tech.eco_tech_e_commerce_site.controller;
 
 import com.eco_tech.eco_tech_e_commerce_site.model.Listing;
+import com.eco_tech.eco_tech_e_commerce_site.model.PhoneModel;
 import com.eco_tech.eco_tech_e_commerce_site.model.User;
 import com.eco_tech.eco_tech_e_commerce_site.model.ConditionGrade;
 import com.eco_tech.eco_tech_e_commerce_site.service.ListingFilters;
 import com.eco_tech.eco_tech_e_commerce_site.service.ListingService;
+import com.eco_tech.eco_tech_e_commerce_site.service.NewListing;
+import com.eco_tech.eco_tech_e_commerce_site.service.PriceWarningException;
+import com.eco_tech.eco_tech_e_commerce_site.service.ValidationException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.web.servlet.MockMvc;
@@ -12,6 +16,7 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.Map;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
@@ -154,6 +159,19 @@ class ListingControllerTest {
                 .andExpect(model().attribute("selectedGrades", List.of()));
     }
 
+    @Test
+    void browseGivesThePageTheStorageSizesFromTheListings() throws Exception {
+        // 200 stands for a size a seller typed in with "Other" on the sell form
+        when(listingService.storageSizes()).thenReturn(List.of(64, 128, 200));
+
+        mockMvc.perform(get("/listings").param("storage", "200"))
+                .andExpect(model().attribute("storageSizes", List.of(64, 128, 200)))
+                .andExpect(model().attribute("storage", 200));
+
+        verify(listingService).search(isNull(), isNull(), isNull(), isNull(),
+                eq(new ListingFilters(List.of(), null, null, 200)));
+    }
+
     // ---------- product page ----------
 
     @Test
@@ -212,52 +230,192 @@ class ListingControllerTest {
 
     // ---------- sell form ----------
 
-    @Test
-    void theSellFormNeedsALogin() throws Exception {
-        mockMvc.perform(get("/listings/new"))
-                .andExpect(redirectedUrl("/login"));
+    private static PhoneModel iphone13() {
+        PhoneModel phone = new PhoneModel();
+        phone.setId(3);
+        phone.setBrand("Apple");
+        phone.setModelName("iPhone 13");
+        phone.setColours("Midnight, Starlight");
+        phone.setRamOptions("4GB");
+        phone.setStorageOptions("128 / 256");
+        return phone;
     }
 
     @Test
-    void theSellFormShowsTheDropdownListsWhenLoggedIn() throws Exception {
+    void theSellFormNeedsALogin() throws Exception {
+        mockMvc.perform(get("/listings/new")).andExpect(redirectedUrl("/login"));
+        mockMvc.perform(get("/listings/new/phone").param("model", "3")).andExpect(redirectedUrl("/login"));
+        mockMvc.perform(get("/listings/new/other")).andExpect(redirectedUrl("/login"));
+    }
+
+    @Test
+    void stepOneListsOurPhonesGroupedByBrand() throws Exception {
+        PhoneModel pixel = new PhoneModel();
+        pixel.setId(7);
+        pixel.setBrand("Google");
+        pixel.setModelName("Pixel 8");
+        when(listingService.allModels()).thenReturn(List.of(iphone13(), pixel));
+
         mockMvc.perform(get("/listings/new").sessionAttr("userId", 2))
+                .andExpect(view().name("sell-start"))
+                .andExpect(model().attribute("modelsByBrand", org.hamcrest.Matchers.aMapWithSize(2)));
+    }
+
+    @Test
+    void choosingAPhoneShowsTheFormWithItsOwnOptions() throws Exception {
+        when(listingService.getModel(3)).thenReturn(iphone13());
+
+        mockMvc.perform(get("/listings/new/phone").param("model", "3").sessionAttr("userId", 2))
                 .andExpect(view().name("sell"))
-                .andExpect(model().attributeExists("models", "grades"));
+                .andExpect(model().attribute("storageChoices", List.of(128, 256)))
+                .andExpect(model().attribute("ramChoices", List.of(4)))
+                .andExpect(model().attributeExists("phone", "grades"));
+    }
+
+    @Test
+    void notChoosingAPhoneKeepsYouOnStepOne() throws Exception {
+        mockMvc.perform(get("/listings/new/phone").param("model", "abc").sessionAttr("userId", 2))
+                .andExpect(view().name("sell-start"))
+                .andExpect(model().attribute("fieldErrors", Map.of("model", "Choose your phone from the list.")));
+    }
+
+    @Test
+    void aPhoneNotInOurListGetsTheFullForm() throws Exception {
+        mockMvc.perform(get("/listings/new/other").sessionAttr("userId", 2))
+                .andExpect(view().name("sell"))
+                .andExpect(model().attribute("phone", org.hamcrest.Matchers.nullValue()))
+                .andExpect(model().attribute("storageChoices", ListingService.STANDARD_STORAGE));
     }
 
     @Test
     void postingTheSellFormNeedsALogin() throws Exception {
         mockMvc.perform(post("/listings")
                         .param("modelId", "3").param("gradeId", "2").param("storageGb", "128")
-                        .param("colour", "Blue").param("battery", "90").param("price", "199.99"))
+                        .param("colour", "Midnight").param("battery", "90").param("price", "199.99"))
                 .andExpect(redirectedUrl("/login"));
 
-        verify(listingService, never()).create(any(), any(), any(), any(), any(), any(), any(), any());
+        verify(listingService, never()).create(any(), any());
     }
 
     @Test
-    void aValidListingSendsYouToItsNewPage() throws Exception {
-        when(listingService.create(any(), any(), any(), any(), any(), any(), any(), any())).thenReturn(11);
+    void aValidListingForAPhoneFromOurListSendsYouToItsNewPage() throws Exception {
+        when(listingService.getModel(3)).thenReturn(iphone13());
+        when(listingService.create(any(), any())).thenReturn(11);
 
         mockMvc.perform(post("/listings").sessionAttr("userId", 2)
-                        .param("modelId", "3").param("gradeId", "2").param("storageGb", "128")
-                        .param("colour", "Blue").param("battery", "90").param("price", "199.99")
+                        .param("modelId", "3").param("gradeId", "2").param("storageGb", "128").param("ramGb", "4")
+                        .param("colour", "Midnight").param("battery", "90").param("price", "199.99")
                         .param("notes", "Nice"))
                 .andExpect(redirectedUrl("/listings/11"));
 
-        verify(listingService).create(2, 3, 2, 128, "Blue", 90, new BigDecimal("199.99"), "Nice");
+        verify(listingService).create(2, new NewListing(3, null, null, 128, 4, "Midnight", 2, 90,
+                new BigDecimal("199.99"), "Nice", false));
+    }
+
+    @Test
+    void aPhoneNotInOurListIsSentWithItsTypedInNameAndOtherStorage() throws Exception {
+        when(listingService.create(any(), any())).thenReturn(12);
+
+        mockMvc.perform(post("/listings").sessionAttr("userId", 2)
+                        .param("customBrand", "Sony").param("customModel", "Xperia 5 V")
+                        .param("storageGb", "other").param("storageOther", "32")
+                        .param("gradeId", "2").param("colour", "Black").param("battery", "90").param("price", "150"))
+                .andExpect(redirectedUrl("/listings/12"));
+
+        verify(listingService).create(2, new NewListing(null, "Sony", "Xperia 5 V", 32, null, "Black", 2, 90,
+                new BigDecimal("150"), null, false));
+    }
+
+    @Test
+    void anUnknownPhoneIdSendsYouBackToStepOne() throws Exception {
+        mockMvc.perform(post("/listings").sessionAttr("userId", 2)
+                        .param("modelId", "999").param("gradeId", "2").param("storageGb", "128")
+                        .param("colour", "Midnight").param("battery", "90").param("price", "199.99"))
+                .andExpect(redirectedUrl("/listings/new"));
+
+        verify(listingService, never()).create(any(), any());
+    }
+
+    @Test
+    void aHighPriceShowsTheWarningAndKeepsTheForm() throws Exception {
+        when(listingService.getModel(3)).thenReturn(iphone13());
+        when(listingService.create(any(), any()))
+                .thenThrow(new PriceWarningException(new BigDecimal("400.00"), new BigDecimal("360.00")));
+
+        mockMvc.perform(post("/listings").sessionAttr("userId", 2)
+                        .param("modelId", "3").param("gradeId", "2").param("storageGb", "128").param("ramGb", "4")
+                        .param("colour", "Midnight").param("battery", "90").param("price", "399"))
+                .andExpect(view().name("sell"))
+                .andExpect(model().attributeExists("priceWarning", "phone"))
+                .andExpect(model().attribute("form", org.hamcrest.Matchers.hasEntry("price", "399")));
+    }
+
+    @Test
+    void tickingListItAnywayIsPassedOn() throws Exception {
+        when(listingService.getModel(3)).thenReturn(iphone13());
+        when(listingService.create(any(), any())).thenReturn(11);
+
+        mockMvc.perform(post("/listings").sessionAttr("userId", 2)
+                        .param("modelId", "3").param("gradeId", "2").param("storageGb", "128").param("ramGb", "4")
+                        .param("colour", "Midnight").param("battery", "90").param("price", "399")
+                        .param("confirmPrice", "yes"))
+                .andExpect(redirectedUrl("/listings/11"));
+
+        verify(listingService).create(2, new NewListing(3, null, null, 128, 4, "Midnight", 2, 90,
+                new BigDecimal("399"), null, true));
     }
 
     @Test
     void aRejectedListingShowsTheFormAgainWithTheError() throws Exception {
-        when(listingService.create(any(), any(), any(), any(), any(), any(), any(), any()))
-                .thenThrow(new IllegalArgumentException("Enter a colour."));
+        when(listingService.create(any(), any())).thenThrow(new IllegalArgumentException("Something went wrong."));
 
         mockMvc.perform(post("/listings").sessionAttr("userId", 2)
-                        .param("modelId", "3").param("gradeId", "2").param("storageGb", "128")
-                        .param("colour", " ").param("battery", "90").param("price", "199.99"))
+                        .param("customBrand", "Sony").param("customModel", "Xperia").param("gradeId", "2")
+                        .param("storageGb", "128").param("colour", "Black").param("battery", "90").param("price", "199.99"))
                 .andExpect(view().name("sell"))
-                .andExpect(model().attribute("error", "Enter a colour."))
-                .andExpect(model().attributeExists("models", "grades"));
+                .andExpect(model().attribute("error", "Something went wrong."))
+                .andExpect(model().attributeExists("grades", "storageChoices"));
+    }
+
+    // ---------- checking what was typed ----------
+
+    @Test
+    void aMaxPriceThatIsNotANumberIsIgnored() throws Exception {
+        mockMvc.perform(get("/listings").param("maxPrice", "abc"))
+                .andExpect(status().isOk())
+                .andExpect(view().name("browse"))
+                .andExpect(model().attribute("maxPrice", ""));
+
+        verify(listingService).search(isNull(), isNull(), isNull(), isNull(), eq(ListingFilters.none()));
+    }
+
+    @Test
+    void aBatteryValueThatIsNotANumberIsPassedOnAsMissing() throws Exception {
+        when(listingService.create(any(), any())).thenReturn(11);
+
+        mockMvc.perform(post("/listings").sessionAttr("userId", 2)
+                        .param("customBrand", "Sony").param("customModel", "Xperia").param("gradeId", "2")
+                        .param("storageGb", "128").param("colour", "Black").param("battery", "abc").param("price", "199.99"));
+
+        verify(listingService).create(2, new NewListing(null, "Sony", "Xperia", 128, null, "Black", 2, null,
+                new BigDecimal("199.99"), null, false));
+    }
+
+    @Test
+    void badFieldsAreSentBackWithWhatTheSellerTyped() throws Exception {
+        when(listingService.create(any(), any()))
+                .thenThrow(new ValidationException(Map.of(
+                        "colour", "Choose a colour.",
+                        "price", "Enter a price above 0.")));
+
+        mockMvc.perform(post("/listings").sessionAttr("userId", 2)
+                        .param("customBrand", "Sony").param("customModel", "Xperia").param("gradeId", "2")
+                        .param("storageGb", "128").param("colour", " ").param("battery", "90").param("price", "0"))
+                .andExpect(view().name("sell"))
+                .andExpect(model().attribute("fieldErrors", Map.of(
+                        "colour", "Choose a colour.",
+                        "price", "Enter a price above 0.")))
+                .andExpect(model().attribute("form", org.hamcrest.Matchers.hasEntry("battery", "90")))
+                .andExpect(model().attributeExists("grades"));
     }
 }

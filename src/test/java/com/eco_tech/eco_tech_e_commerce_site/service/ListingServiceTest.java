@@ -116,7 +116,8 @@ class ListingServiceTest {
         }
 
         FakeDb.Call query = fake.calls("query").get(0);
-        assertThat(query.sql()).contains("pl.status = 'active'", "LIKE ?", "pm.brand = ?", "pl.price <= ?");
+        assertThat(query.sql()).contains("pl.status = 'active'", "LIKE ?",
+                "COALESCE(pm.brand, pl.custom_brand) = ?", "pl.price <= ?");
         // sql, then two like patterns, the brand, the max price
         assertThat(query.args()).hasSize(5);
         assertThat(query.arg(1)).isEqualTo("%pixel%");
@@ -135,7 +136,7 @@ class ListingServiceTest {
 
         FakeDb.Call query = fake.calls("query").get(0);
         assertThat(query.sql()).contains("pl.status = 'active'")
-                .doesNotContain("LIKE").doesNotContain("pm.brand = ?").doesNotContain("pl.price <=");
+                .doesNotContain("LIKE").doesNotContain("custom_brand) = ?").doesNotContain("pl.price <=");
         assertThat(query.args()).hasSize(1);   // just the sql, no parameters
     }
 
@@ -203,7 +204,7 @@ class ListingServiceTest {
         }
 
         String sql = fake.calls("query").get(0).sql();
-        assertThat(sql).contains("LIKE ?", "pm.brand = ?", "pl.price <= ?", "ORDER BY pl.price DESC");
+        assertThat(sql).contains("LIKE ?", "COALESCE(pm.brand, pl.custom_brand) = ?", "pl.price <= ?", "ORDER BY pl.price DESC");
         assertThat(sql.indexOf("ORDER BY")).isGreaterThan(sql.indexOf("pl.price <= ?"));
     }
 
@@ -373,49 +374,401 @@ class ListingServiceTest {
         assertThat(grades.get(0).getPoints()).isEqualByComparingTo("86.0");
     }
 
-    // ---------- creating a listing ----------
+    // ---------- phones the seller typed in themselves ----------
+
+    @Test
+    void aListingForAPhoneNotInOurListUsesTheTypedInName() {
+        Map<String, Object> r = listingRow();
+        r.put("model_id", null);
+        r.put("brand", null);
+        r.put("model_name", null);
+        r.put("custom_brand", "Sony");
+        r.put("custom_model", "Xperia 5 V");
+        FakeDb fake = new FakeDb().respond(call -> call.method().equals("query") ? List.of(r) : null);
+
+        Listing listing;
+        try (MockedStatic<DBManager> ignored = fake.install()) {
+            listing = service.search(null, null, null, null).get(0);
+        }
+
+        assertThat(listing.isCustomPhone()).isTrue();
+        assertThat(listing.getModel().getId()).isNull();
+        assertThat(listing.getModel().getBrand()).isEqualTo("Sony");
+        assertThat(listing.getModel().getModelName()).isEqualTo("Xperia 5 V");
+        assertThat(listing.getModel().getImageUrl()).isNull();
+    }
+
+    @Test
+    void getByIdDoesNotLookUpSpecsForAPhoneNotInOurList() {
+        Map<String, Object> r = listingRow();
+        r.put("model_id", null);
+        r.put("custom_brand", "Sony");
+        r.put("custom_model", "Xperia 5 V");
+        FakeDb fake = new FakeDb().respond(call -> {
+            if (!call.method().equals("query")) return null;
+            if (call.sql().contains("FROM users")) return List.of(row("display_name", "Jamie"));
+            return List.of(r);
+        });
+
+        try (MockedStatic<DBManager> ignored = fake.install()) {
+            service.getById(5);
+        }
+
+        assertThat(fake.calls("query")).noneMatch(c -> c.sql().contains("FROM phone_model"));
+    }
+
+    @Test
+    void getModelReturnsThePhoneWithItsOptions() {
+        FakeDb fake = new FakeDb().respond(call -> call.method().equals("query") ? List.of(modelRow()) : null);
+
+        PhoneModel model;
+        try (MockedStatic<DBManager> ignored = fake.install()) {
+            model = service.getModel(3);
+        }
+
+        assertThat(model.getColourList()).containsExactly("Midnight", "Starlight", "Pink");
+        assertThat(model.getRamList()).containsExactly(4);
+        assertThat(model.getStorageList()).containsExactly(128, 256, 512);
+    }
+
+    @Test
+    void getModelReturnsNullForAnUnknownPhone() {
+        FakeDb fake = new FakeDb();   // every query comes back empty
+
+        try (MockedStatic<DBManager> ignored = fake.install()) {
+            assertThat(service.getModel(999)).isNull();
+            assertThat(service.getModel(null)).isNull();
+        }
+    }
+
+    // ---------- creating a listing: checks that don't need the database ----------
+
+    // an iPhone 13 from our list (model 3): 128GB, 4GB RAM, Midnight, Very good, 90% battery
+    private static NewListing knownPhone(String price) {
+        return new NewListing(3, null, null, 128, 4, "Midnight", 2, 90, new BigDecimal(price), null, false);
+    }
+
+    private static NewListing customPhone(String brand, String model) {
+        return new NewListing(null, brand, model, 64, null, "Black", 2, 90, new BigDecimal("199.99"), null, false);
+    }
+
+    private static Map<String, Object> modelRow() {
+        Map<String, Object> r = new LinkedHashMap<>();
+        r.put("model_id", 3);
+        r.put("brand", "Apple");
+        r.put("model_name", "iPhone 13");
+        r.put("image_url", "/images/phones/apple-iphone-13.jpg");
+        r.put("colours", "Midnight, Starlight, Pink");
+        r.put("ram_options", "4GB");
+        r.put("storage_options", "128 / 256 / 512");
+        return r;
+    }
+
+    // a database where model 3 and grade 2 exist; referencePrice is the 2024 Amazon UK price (or null)
+    private static FakeDb databaseWith(String referencePrice) {
+        return new FakeDb().respond(call -> {
+            if (!call.method().equals("query")) return null;
+            if (call.sql().contains("FROM phone_model")) return List.of(modelRow());
+            if (call.sql().contains("FROM condition_grades")) return List.of(row("grade_id", 2));
+            if (call.sql().contains("phone_reference_price")) {
+                return referencePrice == null ? List.of() : List.of(priceRow(128, referencePrice, "Amazon UK"));
+            }
+            if (call.sql().contains("FROM phone_listing")) return List.of(row("listing_id", 11));
+            return null;
+        });
+    }
+
+    private static Map<String, Object> priceRow(int storageGb, String priceGbp, String source) {
+        Map<String, Object> r = new LinkedHashMap<>();
+        r.put("storage_gb", storageGb);
+        r.put("price_gbp", new BigDecimal(priceGbp));
+        r.put("source", source);
+        return r;
+    }
+
+    // a database where model 3 and grade 2 exist and the phone has these reference prices
+    private static FakeDb databaseWithPrices(List<Map<String, Object>> prices) {
+        return new FakeDb().respond(call -> {
+            if (!call.method().equals("query")) return null;
+            if (call.sql().contains("FROM phone_model")) return List.of(modelRow());
+            if (call.sql().contains("FROM condition_grades")) return List.of(row("grade_id", 2));
+            if (call.sql().contains("phone_reference_price")) return prices;
+            if (call.sql().contains("FROM phone_listing")) return List.of(row("listing_id", 11));
+            return null;
+        });
+    }
 
     @Test
     void createRejectsABlankColour() {
-        assertThatThrownBy(() -> service.create(1, 1, 1, 128, "  ", 90, new BigDecimal("100"), null))
+        NewListing in = new NewListing(3, null, null, 128, 4, "  ", 2, 90, new BigDecimal("100"), null, false);
+        assertThatThrownBy(() -> service.create(1, in))
                 .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("colour");
     }
 
     @Test
-    void createRejectsAMissingStorageSize() {
-        assertThatThrownBy(() -> service.create(1, 1, 1, null, "Blue", 90, new BigDecimal("100"), null))
-                .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("storage");
+    void createRejectsAColourOver60Characters() {
+        NewListing in = new NewListing(null, "Sony", "Xperia", 128, null, "x".repeat(61), 2, 90, new BigDecimal("100"), null, false);
+        assertThatThrownBy(() -> service.create(1, in))
+                .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("colour");
+    }
+
+    @Test
+    void createRejectsAMissingOrSillyStorageSize() {
+        for (Integer storage : Arrays.asList(null, 0, 4096)) {
+            NewListing in = new NewListing(3, null, null, storage, 4, "Midnight", 2, 90, new BigDecimal("100"), null, false);
+            assertThatThrownBy(() -> service.create(1, in))
+                    .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("storage");
+        }
+    }
+
+    @Test
+    void createRejectsRamOutsideOneTo64() {
+        NewListing in = new NewListing(null, "Sony", "Xperia", 128, 65, "Black", 2, 90, new BigDecimal("100"), null, false);
+        assertThatThrownBy(() -> service.create(1, in))
+                .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("RAM");
     }
 
     @Test
     void createRejectsBatteryHealthOutsideOneToHundred() {
-        assertThatThrownBy(() -> service.create(1, 1, 1, 128, "Blue", 0, new BigDecimal("100"), null))
-                .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("Battery");
-        assertThatThrownBy(() -> service.create(1, 1, 1, 128, "Blue", 101, new BigDecimal("100"), null))
-                .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("Battery");
+        for (int battery : new int[] {0, 101}) {
+            NewListing in = new NewListing(3, null, null, 128, 4, "Midnight", 2, battery, new BigDecimal("100"), null, false);
+            assertThatThrownBy(() -> service.create(1, in))
+                    .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("Battery");
+        }
     }
 
     @Test
-    void createRejectsAPriceOfZeroOrLess() {
-        assertThatThrownBy(() -> service.create(1, 1, 1, 128, "Blue", 90, BigDecimal.ZERO, null))
-                .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("price");
-        assertThatThrownBy(() -> service.create(1, 1, 1, 128, "Blue", 90, new BigDecimal("-5"), null))
-                .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("price");
+    void createRejectsBadPrices() {
+        for (String price : new String[] {"0", "-5", "100000000", "199.999"}) {
+            assertThatThrownBy(() -> service.create(1, knownPhone(price)))
+                    .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("price");
+        }
     }
 
     @Test
-    void createSavesTheListingThenPublishesIt() {
+    void createRejectsADescriptionOver2000Characters() {
+        NewListing in = new NewListing(3, null, null, 128, 4, "Midnight", 2, 90, new BigDecimal("100"), "x".repeat(2001), false);
+        assertThatThrownBy(() -> service.create(1, in))
+                .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("description");
+    }
+
+    @Test
+    void aPhoneNotInOurListNeedsABrandAndModel() {
+        assertThatThrownBy(() -> service.create(1, customPhone(" ", "")))
+                .isInstanceOfSatisfying(ValidationException.class, e -> assertThat(e.fieldErrors())
+                        .containsOnlyKeys("customBrand", "customModel"));
+        assertThatThrownBy(() -> service.create(1, customPhone("x".repeat(41), "Xperia")))
+                .isInstanceOfSatisfying(ValidationException.class, e -> assertThat(e.fieldErrors())
+                        .containsOnlyKeys("customBrand"));
+    }
+
+    @Test
+    void createReportsEveryBadFieldAtOnce() {
+        NewListing in = new NewListing(null, "", "", null, 0, " ", null, 0, new BigDecimal("1.234"), null, false);
+        assertThatThrownBy(() -> service.create(1, in))
+                .isInstanceOfSatisfying(ValidationException.class, e -> assertThat(e.fieldErrors())
+                        .containsOnlyKeys("customBrand", "customModel", "storageGb", "ramGb", "colour",
+                                "gradeId", "battery", "price"));
+    }
+
+    // ---------- creating a listing: checks against the phone's own options ----------
+
+    @Test
+    void createRejectsAPhoneModelThatDoesNotExist() {
+        FakeDb fake = new FakeDb();   // every query comes back empty
+
+        try (MockedStatic<DBManager> ignored = fake.install()) {
+            assertThatThrownBy(() -> service.create(2, knownPhone("100")))
+                    .isInstanceOfSatisfying(ValidationException.class, e -> assertThat(e.fieldErrors())
+                            .containsKey("modelId"));
+        }
+
+        assertThat(fake.calls("createListing")).isEmpty();
+    }
+
+    @Test
+    void createOnlyAllowsTheColoursThePhoneCameIn() {
+        FakeDb fake = databaseWith(null);
+        NewListing in = new NewListing(3, null, null, 128, 4, "Bright Orange", 2, 90, new BigDecimal("100"), null, false);
+
+        try (MockedStatic<DBManager> ignored = fake.install()) {
+            assertThatThrownBy(() -> service.create(2, in))
+                    .isInstanceOfSatisfying(ValidationException.class, e -> assertThat(e.fieldErrors())
+                            .containsOnlyKeys("colour"));
+        }
+
+        assertThat(fake.calls("createListing")).isEmpty();
+    }
+
+    @Test
+    void theColourCheckIgnoresUpperAndLowerCase() {
+        FakeDb fake = databaseWith(null);
+        NewListing in = new NewListing(3, null, null, 128, 4, "midnight", 2, 90, new BigDecimal("100"), null, false);
+
+        try (MockedStatic<DBManager> ignored = fake.install()) {
+            service.create(2, in);
+        }
+
+        assertThat(fake.calls("createListing")).hasSize(1);
+    }
+
+    @Test
+    void createOnlyAllowsTheRamThePhoneCameWith() {
+        FakeDb fake = databaseWith(null);
+
+        try (MockedStatic<DBManager> ignored = fake.install()) {
+            for (Integer ram : Arrays.asList(8, null)) {
+                NewListing in = new NewListing(3, null, null, 128, ram, "Midnight", 2, 90, new BigDecimal("100"), null, false);
+                assertThatThrownBy(() -> service.create(2, in))
+                        .isInstanceOfSatisfying(ValidationException.class, e -> assertThat(e.fieldErrors())
+                                .containsOnlyKeys("ramGb"));
+            }
+        }
+    }
+
+    @Test
+    void createAllowsAStorageSizeThatIsNotInThePhonesList() {
+        // the dataset can miss sizes, so "Other" sizes are allowed
+        FakeDb fake = databaseWith(null);
+        NewListing in = new NewListing(3, null, null, 64, 4, "Midnight", 2, 90, new BigDecimal("100"), null, false);
+
+        try (MockedStatic<DBManager> ignored = fake.install()) {
+            service.create(2, in);
+        }
+
+        assertThat(fake.calls("createListing")).hasSize(1);
+    }
+
+    @Test
+    void createRejectsAConditionThatDoesNotExist() {
         FakeDb fake = new FakeDb().respond(call ->
-                call.method().equals("query") ? List.of(row("listing_id", 11)) : null);
+                call.method().equals("query") && call.sql().contains("FROM phone_model") ? List.of(modelRow()) : null);
+
+        try (MockedStatic<DBManager> ignored = fake.install()) {
+            assertThatThrownBy(() -> service.create(2, knownPhone("100")))
+                    .isInstanceOfSatisfying(ValidationException.class, e -> assertThat(e.fieldErrors())
+                            .containsOnlyKeys("gradeId"));
+        }
+
+        assertThat(fake.calls("createListing")).isEmpty();
+    }
+
+    // ---------- creating a listing: the 90% price warning ----------
+
+    @Test
+    void aPriceOver90PercentOfTheAmazonUkPriceGetsAWarning() {
+        FakeDb fake = databaseWith("400.00");   // 90% = 360.00
+
+        try (MockedStatic<DBManager> ignored = fake.install()) {
+            assertThatThrownBy(() -> service.create(2, knownPhone("360.01")))
+                    .isInstanceOf(PriceWarningException.class)
+                    .hasMessageContaining("£400.00").hasMessageContaining("£360.00");
+        }
+
+        assertThat(fake.calls("createListing")).isEmpty();
+    }
+
+    @Test
+    void aPriceAtExactly90PercentIsFine() {
+        FakeDb fake = databaseWith("400.00");
+
+        try (MockedStatic<DBManager> ignored = fake.install()) {
+            service.create(2, knownPhone("360.00"));
+        }
+
+        assertThat(fake.calls("createListing")).hasSize(1);
+    }
+
+    @Test
+    void tickingListItAnywaySkipsTheWarning() {
+        FakeDb fake = databaseWith("400.00");
+        NewListing in = new NewListing(3, null, null, 128, 4, "Midnight", 2, 90, new BigDecimal("399"), null, true);
+
+        try (MockedStatic<DBManager> ignored = fake.install()) {
+            service.create(2, in);
+        }
+
+        assertThat(fake.calls("createListing")).hasSize(1);
+    }
+
+    @Test
+    void noReferencePriceMeansNoWarning() {
+        FakeDb fake = databaseWith(null);
+
+        try (MockedStatic<DBManager> ignored = fake.install()) {
+            service.create(2, knownPhone("9999"));
+        }
+
+        assertThat(fake.calls("createListing")).hasSize(1);
+    }
+
+    @Test
+    void theWarningSaysWhenThePriceIsTheMedianOfSeveralShops() {
+        FakeDb fake = databaseWithPrices(List.of(priceRow(128, "400.00", "median of 3 shops")));
+
+        try (MockedStatic<DBManager> ignored = fake.install()) {
+            assertThatThrownBy(() -> service.create(2, knownPhone("399")))
+                    .isInstanceOf(PriceWarningException.class)
+                    .hasMessageContaining("the median of 3 shops")
+                    .hasMessageNotContaining("GB model");
+        }
+    }
+
+    @Test
+    void anOtherStorageSizeUsesTheNearestListedSize() {
+        // the phone only has 256GB and 512GB prices; the seller picked "Other" 64GB, so 256GB is used
+        FakeDb fake = databaseWithPrices(List.of(
+                priceRow(256, "400.00", "Amazon UK"),
+                priceRow(512, "500.00", "Amazon UK")));
+        NewListing in = new NewListing(3, null, null, 64, 4, "Midnight", 2, 90, new BigDecimal("361"), null, false);
+
+        try (MockedStatic<DBManager> ignored = fake.install()) {
+            assertThatThrownBy(() -> service.create(2, in))
+                    .isInstanceOf(PriceWarningException.class)
+                    .hasMessageContaining("£400.00 on Amazon UK, for the 256GB model");
+        }
+    }
+
+    @Test
+    void aSizeHalfwayBetweenTwoUsesTheSmallerOne() {
+        FakeDb fake = databaseWithPrices(List.of(
+                priceRow(128, "300.00", "Amazon DE"),
+                priceRow(256, "400.00", "Amazon DE")));
+
+        try (MockedStatic<DBManager> ignored = fake.install()) {
+            ListingService.ReferencePrice reference = service.referencePrice(3, 192);
+            assertThat(reference.storageGb()).isEqualTo(128);
+            assertThat(reference.priceGbp()).isEqualByComparingTo("300.00");
+            assertThat(reference.source()).isEqualTo("Amazon DE");
+        }
+    }
+
+    @Test
+    void anExactStorageSizeIsUsedWhenThereIsOne() {
+        FakeDb fake = databaseWithPrices(List.of(
+                priceRow(128, "300.00", "Amazon UK"),
+                priceRow(256, "400.00", "Amazon UK")));
+
+        try (MockedStatic<DBManager> ignored = fake.install()) {
+            assertThat(service.referencePrice(3, 256).priceGbp()).isEqualByComparingTo("400.00");
+        }
+    }
+
+    // ---------- creating a listing: saving ----------
+
+    @Test
+    void createSavesAPhoneFromOurListThenPublishesIt() {
+        FakeDb fake = databaseWith(null);
+        NewListing in = new NewListing(3, null, null, 128, 4, " Midnight ", 2, 90, new BigDecimal("199.99"), " Nice phone ", false);
 
         Integer id;
         try (MockedStatic<DBManager> ignored = fake.install()) {
-            id = service.create(2, 3, 2, 128, " Blue ", 90, new BigDecimal("199.99"), " Nice phone ");
+            id = service.create(2, in);
         }
 
         assertThat(id).isEqualTo(11);
-        assertThat(fake.calls("createListing").get(0).args())
-                .containsExactly(2, 3, 2, 199.99, "Blue", 128, 90);
+        assertThat(Arrays.asList(fake.calls("createListing").get(0).args()))
+                .containsExactly(2, 3, null, null, 2, 199.99, "Midnight", 128, 4, 90);
         assertThat(Arrays.asList(fake.calls("updateListingNotes").get(0).args()))
                 .containsExactly(11, "Nice phone");
         assertThat(Arrays.asList(fake.calls("updateListingStatus").get(0).args()))
@@ -423,12 +776,24 @@ class ListingServiceTest {
     }
 
     @Test
-    void createSkipsTheNotesWhenThereAreNone() {
-        FakeDb fake = new FakeDb().respond(call ->
-                call.method().equals("query") ? List.of(row("listing_id", 11)) : null);
+    void createSavesAPhoneNotInOurListWithItsTypedInName() {
+        FakeDb fake = databaseWith("1.00");   // a reference price is never looked at for these
 
         try (MockedStatic<DBManager> ignored = fake.install()) {
-            service.create(2, 3, 2, 128, "Blue", 90, new BigDecimal("199.99"), "   ");
+            service.create(2, customPhone(" Sony ", " Xperia 5 V "));
+        }
+
+        assertThat(Arrays.asList(fake.calls("createListing").get(0).args()))
+                .containsExactly(2, null, "Sony", "Xperia 5 V", 2, 199.99, "Black", 64, null, 90);
+        assertThat(fake.calls("query")).noneMatch(c -> c.sql().contains("phone_reference_price"));
+    }
+
+    @Test
+    void createSkipsTheNotesWhenThereAreNone() {
+        FakeDb fake = databaseWith(null);
+
+        try (MockedStatic<DBManager> ignored = fake.install()) {
+            service.create(2, knownPhone("199.99"));
         }
 
         assertThat(fake.calls("updateListingNotes")).isEmpty();

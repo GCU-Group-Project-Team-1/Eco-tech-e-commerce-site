@@ -19,6 +19,22 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
 
+    # mariaDB database for the site
+    # flyway builds phone_data in it when the site starts, so this checks every migration runs on a fresh db
+    services:
+      mariadb:
+        image: mariadb:10.4
+        env:
+          MARIADB_ALLOW_EMPTY_ROOT_PASSWORD: "yes"
+          MYSQL_ALLOW_EMPTY_PASSWORD: "yes"
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=20
+
     steps:
       - name: Get the code
         uses: actions/checkout@v4
@@ -42,7 +58,7 @@ jobs:
           path: target/surefire-reports
           if-no-files-found: ignore
 
-      # starts the built jar and checks the pages that don't need a database.
+      # starts the built jar (flyway sets up the database first) and checks the pages load
       # this runs on Linux, which treats static/CSS and static/css as different
       # folders, so it also catches a wrongly capitalised folder name.
       - name: Start the site and check the pages load
@@ -57,7 +73,7 @@ jobs:
           done
 
           status=0
-          for path in / /about /help /impact /login /signup /css/style.css; do
+          for path in / /about /help /impact /login /signup /css/style.css /listings /listings/1 /images/phones/apple-iphone-13.jpg; do
             if curl -sf -o /dev/null "http://localhost:8080$path"; then
               echo "ok    $path"
             else
@@ -65,6 +81,14 @@ jobs:
               status=1
             fi
           done
+
+          # a product page should show the phones own photo from the database, not the placeholder
+          if curl -sf http://localhost:8080/listings/1 | grep -q '/images/phones/'; then
+            echo "ok    /listings/1 shows its phone photo"
+          else
+            echo "FAIL  /listings/1 shows its phone photo"
+            status=1
+          fi
 
           kill $APP_PID || true
           if [ $status -ne 0 ]; then

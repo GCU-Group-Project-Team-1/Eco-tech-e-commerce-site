@@ -1,8 +1,12 @@
-# maven build output - rebuild every time you run the app
+# Maven build output - rebuilt every time you run the app
 target/
 
-# editory and os clutter
+# editor and OS files
 .idea/
 *.iml
 .DS_Store
+Thumbs.db
 .vscode/
+
+# secrets
+.env

@@ -909,3 +909,84 @@ p {
     width: 100%;
   }
 }
+
+/* ===== Sell a phone: two steps ===== */
+.step-label {
+  margin: 0 0 6px;
+  color: var(--green);
+  font-size: 13px;
+  font-weight: bold;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.sell-other {
+  margin: 18px 0 0;
+  font-size: 14px;
+}
+
+.chosen-phone {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  margin-bottom: 20px;
+}
+
+.chosen-phone img {
+  width: 80px;
+  height: 106px;
+  object-fit: contain;
+}
+
+.chosen-phone h2 {
+  margin: 0 0 4px;
+}
+
+.storage-other {
+  margin-top: 8px;
+}
+
+.storage-other label {
+  font-size: 13px;
+  font-weight: normal;
+}
+
+.price-warning {
+  margin-top: 18px;
+}
+
+.checkbox-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+  font-size: 14px;
+}
+
+/* listings for phones that aren't in our list use a stock photo */
+.phone-image {
+  position: relative;
+}
+
+.stock-photo-tag {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  padding: 3px 8px;
+  border-radius: 4px;
+  background-color: rgba(0, 0, 0, 0.7);
+  color: #ffffff;
+  font-size: 12px;
+}
+
+.product-gallery {
+  flex-direction: column;
+  gap: 12px;
+}
+
+.stock-photo-note {
+  margin: 0;
+  color: var(--grey);
+  font-size: 13px;
+  text-align: center;
+}

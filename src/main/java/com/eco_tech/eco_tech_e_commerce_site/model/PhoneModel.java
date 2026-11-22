@@ -2,6 +2,8 @@ package com.eco_tech.eco_tech_e_commerce_site.model;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.List;
 
 // one row of phone_model: the specs shared by every listing of this phone
 public class PhoneModel {
@@ -23,6 +25,7 @@ public class PhoneModel {
     private String cpu;
     private String gpu;
     private String ramOptions;
+    private String storageOptions;
     private Integer batteryMah;
     private String usb;
     private boolean nfc;
@@ -98,4 +101,37 @@ public class PhoneModel {
 
     public String getImageUrl() { return imageUrl; }
     public void setImageUrl(String imageUrl) { this.imageUrl = imageUrl; }
+
+    public String getStorageOptions() { return storageOptions; }
+    public void setStorageOptions(String storageOptions) { this.storageOptions = storageOptions; }
+
+    // "Black, Soothing Sea, Peach Fuzz" -> [Black, Soothing Sea, Peach Fuzz]
+    public List<String> getColourList() {
+        List<String> list = new ArrayList<>();
+        if (colours == null) return list;
+        for (String colour : colours.split(",")) {
+            if (!colour.isBlank()) list.add(colour.trim());
+        }
+        return list;
+    }
+
+    // "8GB / 12GB" -> [8, 12]
+    public List<Integer> getRamList() {
+        return numbers(ramOptions);
+    }
+
+    // "128 / 256 / 1024" -> [128, 256, 1024]
+    public List<Integer> getStorageList() {
+        return numbers(storageOptions);
+    }
+
+    private static List<Integer> numbers(String text) {
+        List<Integer> list = new ArrayList<>();
+        if (text == null) return list;
+        for (String part : text.split("/")) {
+            String digits = part.replaceAll("[^0-9]", "");
+            if (!digits.isEmpty()) list.add(Integer.valueOf(digits));
+        }
+        return list;
+    }
 }
