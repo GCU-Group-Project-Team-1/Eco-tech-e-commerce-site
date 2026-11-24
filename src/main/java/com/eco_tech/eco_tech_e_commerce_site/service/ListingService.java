@@ -11,6 +11,7 @@ import org.springframework.stereotype.Service;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -55,6 +56,14 @@ public class ListingService {
     // ---------- reading ----------
 
     public List<Listing> search(String keyword, String brand, BigDecimal maxPrice, String sort) {
+        return search(keyword, brand, maxPrice, sort, ListingFilters.none());
+    }
+
+    // the browse page's search box, brand, max price and sort, plus the "Refine results" filters.
+    // every value goes in as a ? parameter, never pasted into the sql
+    public List<Listing> search(String keyword, String brand, BigDecimal maxPrice, String sort,
+                                ListingFilters filters) {
+        ListingFilters f = filters == null ? ListingFilters.none() : filters;
         StringBuilder sql = new StringBuilder(LISTING_SELECT).append(" WHERE pl.status = 'active'");
         List<Object> params = new ArrayList<>();
 
@@ -72,6 +81,26 @@ public class ListingService {
         if (maxPrice != null) {
             sql.append(" AND pl.price <= ?");
             params.add(maxPrice);
+        }
+        if (!f.gradeIds().isEmpty()) {
+            // one ? per ticked condition
+            sql.append(" AND pl.grade_id IN (")
+               .append(String.join(", ", Collections.nCopies(f.gradeIds().size(), "?")))
+               .append(")");
+            params.addAll(f.gradeIds());
+        }
+        if (f.minEco() != null) {
+            // listings with no score row have no total_pts, so they drop out here
+            sql.append(" AND ls.total_pts >= ?");
+            params.add(f.minEco());
+        }
+        if (f.minBattery() != null) {
+            sql.append(" AND pl.battery_health_pct >= ?");
+            params.add(f.minBattery());
+        }
+        if (f.storageGb() != null) {
+            sql.append(" AND pl.storage_gb = ?");
+            params.add(f.storageGb());
         }
         sql.append(" ORDER BY ").append(orderBy(sort));
 
@@ -140,6 +169,19 @@ public class ListingService {
             grades.add(grade);
         }
         return grades;
+    }
+
+    // the storage sizes that phones for sale actually have, smallest first.
+    // read from the listings rather than a fixed list, so a size typed in with "Other"
+    // on the sell form shows up in the browse filter too
+    public List<Integer> storageSizes() {
+        List<Integer> sizes = new ArrayList<>();
+        for (Map<String, Object> row : Sql.run(() -> DBManager.query(
+                "SELECT DISTINCT storage_gb FROM phone_listing "
+                        + "WHERE status = 'active' AND storage_gb IS NOT NULL ORDER BY storage_gb"))) {
+            sizes.add(Sql.toInt(row.get("storage_gb")));
+        }
+        return sizes;
     }
 
     // ---------- writing ----------

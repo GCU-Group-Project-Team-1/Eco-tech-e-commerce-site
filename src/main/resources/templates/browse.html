@@ -46,7 +46,52 @@
 			</form>
 
 			<div class="browse-layout" id="results">
-				<aside class="filter-panel" aria-label="Filter listings"><h2>Refine results</h2><fieldset class="filter-group"><legend class="field-label">Condition score</legend><label><input type="checkbox" name="condition" value="excellent"> Excellent · 90+</label><label><input type="checkbox" name="condition" value="very-good"> Very good · 75+</label><label><input type="checkbox" name="condition" value="good"> Good · 60+</label></fieldset><fieldset class="filter-group"><legend class="field-label">Sustainability score</legend><label><input type="range" min="0" max="100" value="60" aria-label="Minimum sustainability score"></label><span class="muted">60 points and above</span></fieldset><p class="form-note">Filters are a visual prototype.</p></aside>
+				<!-- every input here joins the search form above via form="search-form",
+				     so Search, Apply filters and the sort dropdown all send everything together -->
+				<aside class="filter-panel" aria-label="Filter listings">
+					<h2>Refine results</h2>
+
+					<fieldset class="filter-group">
+						<legend class="field-label">Condition</legend>
+						<label th:each="g : ${grades}">
+							<input type="checkbox" name="grade" form="search-form"
+							       th:value="${g.id}" th:checked="${#lists.contains(selectedGrades, g.id)}">
+							<span th:text="${g.name}">Excellent</span>
+						</label>
+					</fieldset>
+
+					<fieldset class="filter-group">
+						<legend class="field-label"><label for="minEco">Sustainability score</label></legend>
+						<select id="minEco" name="minEco" form="search-form">
+							<option value="">Any score</option>
+							<option value="60" th:selected="${minEco == 60}">60 and above</option>
+							<option value="75" th:selected="${minEco == 75}">75 and above</option>
+							<option value="90" th:selected="${minEco == 90}">90 and above</option>
+						</select>
+					</fieldset>
+
+					<fieldset class="filter-group">
+						<legend class="field-label"><label for="minBattery">Battery health</label></legend>
+						<select id="minBattery" name="minBattery" form="search-form">
+							<option value="">Any</option>
+							<option value="80" th:selected="${minBattery == 80}">80% and above</option>
+							<option value="90" th:selected="${minBattery == 90}">90% and above</option>
+						</select>
+					</fieldset>
+
+					<fieldset class="filter-group">
+						<legend class="field-label"><label for="storage">Storage</label></legend>
+						<select id="storage" name="storage" form="search-form">
+							<option value="">Any</option>
+							<!-- the sizes phones for sale actually have, so "Other" sizes from the sell form are included -->
+							<option th:each="gb : ${storageSizes}" th:value="${gb}" th:selected="${storage == gb}"
+							        th:text="${gb % 1024 == 0} ? ${gb / 1024} + 'TB' : ${gb} + 'GB'">128GB</option>
+						</select>
+					</fieldset>
+
+					<button class="button button-small" type="submit" form="search-form">Apply filters</button>
+					<a class="quiet-link" th:href="@{/listings}" href="browse.html">Clear all</a>
+				</aside>
 
 				<section class="browse-results" aria-labelledby="results-title">
 					<div class="result-heading">
