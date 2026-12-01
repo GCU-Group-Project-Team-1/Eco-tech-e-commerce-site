@@ -3,6 +3,8 @@ package com.eco_tech.eco_tech_e_commerce_site.controller;
 import com.eco_tech.eco_tech_e_commerce_site.model.Listing;
 import com.eco_tech.eco_tech_e_commerce_site.model.PhoneModel;
 import com.eco_tech.eco_tech_e_commerce_site.model.User;
+import com.eco_tech.eco_tech_e_commerce_site.model.ConditionGrade;
+import com.eco_tech.eco_tech_e_commerce_site.service.ListingFilters;
 import com.eco_tech.eco_tech_e_commerce_site.service.ListingService;
 import com.eco_tech.eco_tech_e_commerce_site.service.NewListing;
 import com.eco_tech.eco_tech_e_commerce_site.service.PriceWarningException;
@@ -17,6 +19,8 @@ import java.util.List;
 import java.util.Map;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -55,7 +59,7 @@ class ListingControllerTest {
 
     @Test
     void browseShowsTheBrowsePageWithTheListings() throws Exception {
-        when(listingService.search(any(), any(), any(), any())).thenReturn(List.of(new Listing()));
+        when(listingService.search(any(), any(), any(), any(), any())).thenReturn(List.of(new Listing()));
 
         mockMvc.perform(get("/listings"))
                 .andExpect(status().isOk())
@@ -69,7 +73,7 @@ class ListingControllerTest {
                         .param("keyword", "pixel").param("brand", "Google").param("maxPrice", "300"))
                 .andExpect(status().isOk());
 
-        verify(listingService).search("pixel", "Google", new BigDecimal("300"), null);
+        verify(listingService).search(eq("pixel"), eq("Google"), eq(new BigDecimal("300")), isNull(), eq(ListingFilters.none()));
     }
 
     @Test
@@ -78,7 +82,7 @@ class ListingControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(model().attribute("sort", "price-low"));
 
-        verify(listingService).search(null, null, null, "price-low");
+        verify(listingService).search(isNull(), isNull(), isNull(), eq("price-low"), eq(ListingFilters.none()));
     }
 
     @Test
@@ -97,6 +101,75 @@ class ListingControllerTest {
         mockMvc.perform(get("/listings"))
                 .andExpect(model().attribute("maxPrice", ""))
                 .andExpect(model().attributeDoesNotExist("sort"));
+    }
+
+    // ---------- refine results filters ----------
+
+    @Test
+    void browsePassesTheFiltersToTheService() throws Exception {
+        mockMvc.perform(get("/listings")
+                        .param("grade", "1").param("grade", "3")
+                        .param("minEco", "75").param("minBattery", "90").param("storage", "128"))
+                .andExpect(status().isOk());
+
+        verify(listingService).search(isNull(), isNull(), isNull(), isNull(),
+                eq(new ListingFilters(List.of(1, 3), 75, 90, 128)));
+    }
+
+    @Test
+    void filterValuesThatAreNotNumbersAreIgnored() throws Exception {
+        mockMvc.perform(get("/listings")
+                        .param("grade", "abc").param("grade", "2")
+                        .param("minEco", "lots").param("storage", ""))
+                .andExpect(status().isOk())
+                .andExpect(view().name("browse"));
+
+        verify(listingService).search(isNull(), isNull(), isNull(), isNull(),
+                eq(new ListingFilters(List.of(2), null, null, null)));
+    }
+
+    @Test
+    void aConditionTickedTwiceIsOnlySentOnce() throws Exception {
+        mockMvc.perform(get("/listings").param("grade", "2").param("grade", "2"))
+                .andExpect(status().isOk());
+
+        verify(listingService).search(isNull(), isNull(), isNull(), isNull(),
+                eq(new ListingFilters(List.of(2), null, null, null)));
+    }
+
+    @Test
+    void browseSendsTheFilterChoicesBackSoTheyStayTicked() throws Exception {
+        mockMvc.perform(get("/listings")
+                        .param("grade", "1").param("minEco", "60").param("minBattery", "80").param("storage", "256"))
+                .andExpect(model().attribute("selectedGrades", List.of(1)))
+                .andExpect(model().attribute("minEco", 60))
+                .andExpect(model().attribute("minBattery", 80))
+                .andExpect(model().attribute("storage", 256));
+    }
+
+    @Test
+    void browseGivesThePageTheConditionGradesForTheCheckboxes() throws Exception {
+        ConditionGrade excellent = new ConditionGrade();
+        excellent.setId(1);
+        excellent.setName("Excellent");
+        when(listingService.allGrades()).thenReturn(List.of(excellent));
+
+        mockMvc.perform(get("/listings"))
+                .andExpect(model().attribute("grades", List.of(excellent)))
+                .andExpect(model().attribute("selectedGrades", List.of()));
+    }
+
+    @Test
+    void browseGivesThePageTheStorageSizesFromTheListings() throws Exception {
+        // 200 stands for a size a seller typed in with "Other" on the sell form
+        when(listingService.storageSizes()).thenReturn(List.of(64, 128, 200));
+
+        mockMvc.perform(get("/listings").param("storage", "200"))
+                .andExpect(model().attribute("storageSizes", List.of(64, 128, 200)))
+                .andExpect(model().attribute("storage", 200));
+
+        verify(listingService).search(isNull(), isNull(), isNull(), isNull(),
+                eq(new ListingFilters(List.of(), null, null, 200)));
     }
 
     // ---------- product page ----------
@@ -313,7 +386,7 @@ class ListingControllerTest {
                 .andExpect(view().name("browse"))
                 .andExpect(model().attribute("maxPrice", ""));
 
-        verify(listingService).search(null, null, null, null);
+        verify(listingService).search(isNull(), isNull(), isNull(), isNull(), eq(ListingFilters.none()));
     }
 
     @Test
