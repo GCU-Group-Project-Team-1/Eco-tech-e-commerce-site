@@ -278,6 +278,10 @@ public class ListingService {
         if (hasText(in.notes())) {
             Sql.run(() -> DBManager.updateListingNotes(listingId, in.notes().trim()));
         }
+        // the "What's included" boxes: the listing_scores view adds 15 points for each one
+        if (in.hasCharger() || in.plasticFreePackaging()) {
+            Sql.run(() -> DBManager.updateListingEcoAnswers(listingId, in.hasCharger(), in.plasticFreePackaging()));
+        }
         Sql.run(() -> DBManager.updateListingStatus(listingId, "active"));
         return listingId;
     }

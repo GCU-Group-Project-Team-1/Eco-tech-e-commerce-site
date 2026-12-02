@@ -374,6 +374,24 @@ class ListingServiceTest {
         assertThat(grades.get(0).getPoints()).isEqualByComparingTo("86.0");
     }
 
+    @Test
+    void storageSizesComeFromTheListingsSoOtherSizesAreIncluded() {
+        Map<String, Object> a = new LinkedHashMap<>();
+        a.put("storage_gb", 64);
+        Map<String, Object> b = new LinkedHashMap<>();
+        b.put("storage_gb", 200);
+        FakeDb fake = new FakeDb().respond(call -> call.method().equals("query") ? List.of(a, b) : null);
+
+        List<Integer> sizes;
+        try (MockedStatic<DBManager> ignored = fake.install()) {
+            sizes = service.storageSizes();
+        }
+
+        assertThat(sizes).containsExactly(64, 200);
+        assertThat(fake.calls("query").get(0).sql())
+                .contains("DISTINCT storage_gb")
+                .contains("status = 'active'");
+    }
     // ---------- phones the seller typed in themselves ----------
 
     @Test
@@ -798,6 +816,35 @@ class ListingServiceTest {
 
         assertThat(fake.calls("updateListingNotes")).isEmpty();
         assertThat(fake.calls("updateListingStatus")).hasSize(1);
+    }
+
+    // ---------- creating a listing: "What's included" (sustainability score) ----------
+
+    @Test
+    void createSavesTheWhatsIncludedAnswers() {
+        FakeDb fake = databaseWith(null);
+        NewListing in = new NewListing(3, null, null, 128, 4, "Midnight", 2, 90, new BigDecimal("199.99"), null,
+                false, true, false);
+
+        try (MockedStatic<DBManager> ignored = fake.install()) {
+            service.create(2, in);
+        }
+
+        assertThat(Arrays.asList(fake.calls("updateListingEcoAnswers").get(0).args()))
+                .containsExactly(11, true, false);
+        // saved before the listing goes live, like the notes
+        assertThat(fake.calls("updateListingStatus")).hasSize(1);
+    }
+
+    @Test
+    void createSkipsTheWhatsIncludedAnswersWhenNoneAreTicked() {
+        FakeDb fake = databaseWith(null);
+
+        try (MockedStatic<DBManager> ignored = fake.install()) {
+            service.create(2, knownPhone("199.99"));
+        }
+
+        assertThat(fake.calls("updateListingEcoAnswers")).isEmpty();
     }
 
     // ---------- withdrawing and buying ----------
