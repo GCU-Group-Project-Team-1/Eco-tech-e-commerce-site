@@ -7,11 +7,7 @@
 	<link rel="stylesheet" href="../static/css/style.css" th:href="@{/css/style.css}">
 </head>
 <body>
-	<header class="site-header">
-		<a class="brand" href="/"><span class="brand-mark" aria-hidden="true">E</span><span>Eco-Tech</span></a>
-		<nav class="main-nav" aria-label="Main navigation"><a href="/">Home</a><a href="/listings">Browse phones</a><a href="/listings/new">Sell a phone</a><a href="/impact">Our impact</a></nav>
-		<div class="header-actions"><a class="login-link" href="/login">Log in</a><a class="button button-small" href="/signup">Join free</a></div>
-	</header>
+	<header th:replace="~{fragments/header :: siteHeader('')}"></header>
 	<main>
 		<section class="page-hero"><div class="wrap"><p class="eyebrow">WE'RE HERE TO HELP</p><h1>Questions? <em>Let's sort it.</em></h1><p>Find a quick answer below or send our team a message.</p></div></section>
 		<div class="content-wrap contact-layout">

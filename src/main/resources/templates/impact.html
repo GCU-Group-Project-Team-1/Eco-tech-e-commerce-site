@@ -8,11 +8,7 @@
 
 </head>
 <body>
-	<header class="site-header">
-		<a class="brand" href="/"><span class="brand-mark" aria-hidden="true">E</span><span>Eco-Tech</span></a>
-		<nav class="main-nav" aria-label="Main navigation"><a href="/">Home</a><a href="/listings">Browse phones</a><a href="/listings/new">Sell a phone</a><a class="active" href="/impact">Our impact</a></nav>
-		<div class="header-actions"><a class="login-link" href="/login">Log in</a><a class="button button-small" href="/signup">Join free</a></div>
-	</header>
+	<header th:replace="~{fragments/header :: siteHeader('impact')}"></header>
 	<main>
 		<section class="page-hero"><div class="wrap"><p class="eyebrow">THE NEXT GOOD THING IS ALREADY HERE</p><h1>Less waste.<br><em>More good years.</em></h1><p>Ideas and practical guides for making the most of the technology we already have.</p></div></section>
 		<div class="content-wrap">
