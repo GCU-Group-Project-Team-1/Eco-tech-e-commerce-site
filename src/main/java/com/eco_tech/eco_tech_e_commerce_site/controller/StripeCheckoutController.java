@@ -1,6 +1,7 @@
 package com.eco_tech.eco_tech_e_commerce_site.controller;
 
 import com.eco_tech.eco_tech_e_commerce_site.model.Listing;
+import com.eco_tech.eco_tech_e_commerce_site.service.DeliveryDetails;
 import com.eco_tech.eco_tech_e_commerce_site.service.ListingService;
 import com.eco_tech.eco_tech_e_commerce_site.service.PaymentService;
 import com.stripe.Stripe;
@@ -21,10 +22,12 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.Instant;
+import java.util.Map;
 import java.util.Optional;
 
 /**
@@ -64,23 +67,27 @@ public class StripeCheckoutController {
 
     @PostMapping("/checkout/stripe")
     public String pay(@RequestParam Integer listingId,
-                      @RequestParam String firstName,
-                      @RequestParam String lastName,
-                      @RequestParam String address,
-                      @RequestParam String town,
-                      @RequestParam String postcode,
-                      @RequestParam String email,
+                      @RequestParam(required = false) String firstName,
+                      @RequestParam(required = false) String lastName,
+                      @RequestParam(required = false) String address,
+                      @RequestParam(required = false) String town,
+                      @RequestParam(required = false) String postcode,
+                      @RequestParam(required = false) String email,
                       HttpServletRequest request,
-                      Model model) {
+                      Model model,
+                      RedirectAttributes redirect) {
 
         Integer userId = SessionUser.id(request);
         if (userId == null) return "redirect:/login";
 
-        // the page limits the boxes already, but anyone can skip that, so check here too.
-        // Too long would crash on the database column, so send them back to the form with a message.
-        String problem = checkDetails(firstName, lastName, address, town, postcode, email);
-        if (problem != null) {
-            return "redirect:/checkout?listing=" + listingId + "&problem=" + problem;
+        // the page checks the boxes already, but anyone can skip that, so check everything here too.
+        // If anything is wrong, go back to the form with a message on each bad box and what they typed.
+        DeliveryDetails details = DeliveryDetails.of(firstName, lastName, address, town, postcode, email);
+        Map<String, String> fieldErrors = details.fieldErrors();
+        if (!fieldErrors.isEmpty()) {
+            redirect.addFlashAttribute("fieldErrors", fieldErrors);
+            redirect.addFlashAttribute("form", details.asForm());
+            return "redirect:/checkout?listing=" + listingId + "&problem=" + details.problemCode();
         }
 
         if (secretKey.isBlank()) {
@@ -113,7 +120,8 @@ public class StripeCheckoutController {
                 .add(PaymentService.BUYER_PROTECTION)
                 .add(PaymentService.DELIVERY);
         String orderRef = paymentService.createPendingOrder(
-                listingId, userId, total, firstName, lastName, address, town, postcode, email);
+                listingId, userId, total, details.firstName(), details.lastName(), details.address(),
+                details.town(), details.postcode(), details.email());
 
         try {
             Stripe.apiKey = secretKey;
@@ -123,7 +131,7 @@ public class StripeCheckoutController {
 
             SessionCreateParams params = SessionCreateParams.builder()
                     .setMode(SessionCreateParams.Mode.PAYMENT)
-                    .setCustomerEmail(email.trim())
+                    .setCustomerEmail(details.email())
                     .setClientReferenceId(orderRef)
                     .putMetadata("orderRef", orderRef)
                     .setExpiresAt(Instant.now().plusSeconds(31 * 60).getEpochSecond())   // Stripe's minimum is 30 min
@@ -257,27 +265,6 @@ public class StripeCheckoutController {
 
     // ---------- helpers ----------
 
-    // these match the column sizes in the orders table (003_orders.sql) and the maxlength on checkout.html
-    static final int MAX_NAME = 60;
-    static final int MAX_ADDRESS = 255;
-    static final int MAX_TOWN = 100;
-    static final int MAX_POSTCODE = 20;
-    static final int MAX_EMAIL = 255;
-
-    // returns "missing" or "too-long", or null if everything is fine
-    private static String checkDetails(String firstName, String lastName, String address,
-                                       String town, String postcode, String email) {
-        String[] values = {firstName, lastName, address, town, postcode, email};
-        int[] limits = {MAX_NAME, MAX_NAME, MAX_ADDRESS, MAX_TOWN, MAX_POSTCODE, MAX_EMAIL};
-        for (String v : values) {
-            if (v == null || v.isBlank()) return "missing";
-        }
-        for (int i = 0; i < values.length; i++) {
-            if (values[i].trim().length() > limits[i]) return "too-long";
-        }
-        return null;
-    }
-
     // Stripe wants whole pence, so £329.00 becomes 32900
     private static SessionCreateParams.LineItem lineItem(String name, BigDecimal pounds) {
         long pence = pounds.movePointRight(2).setScale(0, RoundingMode.HALF_UP).longValueExact();
@@ -292,4 +279,4 @@ public class StripeCheckoutController {
                         .build())
                 .build();
     }
-}
+}

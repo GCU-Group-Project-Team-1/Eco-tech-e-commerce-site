@@ -990,3 +990,60 @@ p {
   font-size: 13px;
   text-align: center;
 }
+
+/* ===== Accessibility helpers ===== */
+/* .field and others set display:flex, which would otherwise override the hidden attribute */
+[hidden] {
+  display: none !important;
+}
+
+/* "How do I find this?" help under a form field */
+.field-help {
+  margin-top: 4px;
+  font-size: 13px;
+  color: var(--grey);
+}
+
+.field-help summary {
+  color: var(--green);
+  font-weight: bold;
+  cursor: pointer;
+}
+
+.field-help p {
+  margin: 6px 0 0;
+}
+
+/* a visible outline for keyboard users on everything that can be focused */
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+summary:focus-visible {
+  outline: 3px solid var(--dark-green);
+  outline-offset: 2px;
+}
+
+/* the "What's included" checkboxes on the sell form */
+.eco-answers {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.eco-answers .checkbox-line {
+  font-weight: normal;
+}
+
+/* .field input makes inputs full width, which pushed each tick box away from its words */
+.eco-answers .checkbox-line {
+  justify-content: flex-start;
+}
+
+.eco-answers .checkbox-line input {
+  width: auto;
+  flex: none;
+  margin: 0;
+  padding: 0;
+}

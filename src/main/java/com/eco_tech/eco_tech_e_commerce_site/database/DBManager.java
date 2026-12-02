@@ -640,6 +640,22 @@ public final class DBManager {
                 values);
     }
 
+    // the sell form's "What's included" answers. The listing_scores view
+    // gives 15 points for each one, so the sustainability score updates by itself.
+    public static int updateListingEcoAnswers(
+            int listingId, boolean hasCharger, boolean plasticFreePackaging) throws SQLException {
+
+        Map<String, Object> values = new LinkedHashMap<>();
+        values.put("has_charger", hasCharger);
+        values.put("plastic_free_packaging", plasticFreePackaging);
+
+        return update(
+                "phone_listing",
+                "listing_id",
+                listingId,
+                values);
+    }
+
     // --------------------------------------------------
     // CONDITION GRADES AND SCORES
     // --------------------------------------------------

@@ -9,22 +9,7 @@
 
 	</head>
 	<body>
-		<header class="site-header">
-			<a class="brand" href="/" aria-label="Eco-Tech home">
-				<span class="brand-mark" aria-hidden="true">E</span>
-				<span>Eco-Tech</span>
-			</a>
-			<nav class="main-nav" aria-label="Main navigation">
-				<a class="active" href="/">Home</a>
-				<a href="/listings">Browse phones</a>
-				<a href="/listings/new">Sell a phone</a>
-				<a href="/impact">Our impact</a>
-			</nav>
-			<div class="header-actions">
-				<a class="login-link" href="/login">Log in</a>
-				<a class="button button-small" href="/signup">Join free</a>
-			</div>
-		</header>
+		<header th:replace="~{fragments/header :: siteHeader('home')}"></header>
 
 		<main>
 			<section class="hero wrap">

@@ -147,6 +147,8 @@ public class ListingController {
                                 @RequestParam(required = false) String price,
                                 @RequestParam(required = false) String notes,
                                 @RequestParam(required = false) String confirmPrice,
+                                @RequestParam(required = false) String hasCharger,
+                                @RequestParam(required = false) String plasticFreePackaging,
                                 HttpServletRequest request,
                                 Model model) {
 
@@ -168,7 +170,8 @@ public class ListingController {
                 phone == null ? customBrand : null,
                 phone == null ? customModel : null,
                 storage, toInt(ramGb), colour, toInt(gradeId), toInt(battery), toDecimal(price), notes,
-                "yes".equals(confirmPrice));
+                "yes".equals(confirmPrice),
+                "yes".equals(hasCharger), "yes".equals(plasticFreePackaging));   // the "What's included" boxes
 
         try {
             Integer id = listingService.create(userId, in);
@@ -193,6 +196,8 @@ public class ListingController {
         form.put("battery", battery);
         form.put("price", price);
         form.put("notes", notes);
+        form.put("hasCharger", hasCharger);
+        form.put("plasticFreePackaging", plasticFreePackaging);
         model.addAttribute("form", form);
         addFormData(model, phone);
         return "sell";

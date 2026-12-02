@@ -19,6 +19,10 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.verify;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.flash;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.model;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.view;
@@ -104,6 +108,60 @@ class StripeCheckoutControllerTest {
     }
 
     @Test
+    void aBadEmailGoesBackToTheFormWithAMessageOnThatBox() throws Exception {
+        mockMvc.perform(form("email", "sam@example").sessionAttr("userId", 9))
+                .andExpect(redirectedUrl("/checkout?listing=5&problem=invalid"))
+                .andExpect(flash().attribute("fieldErrors",
+                        Map.of("email", "Enter an email address like name@example.com.")));
+
+        verifyNoInteractions(paymentService);
+    }
+
+    @Test
+    void aBadPostcodeGoesBackToTheForm() throws Exception {
+        mockMvc.perform(form("postcode", "12345").sessionAttr("userId", 9))
+                .andExpect(redirectedUrl("/checkout?listing=5&problem=invalid"))
+                .andExpect(flash().attribute("fieldErrors",
+                        Map.of("postcode", "Enter a UK postcode, like G1 1AA.")));
+
+        verifyNoInteractions(paymentService);
+    }
+
+    @Test
+    void whatWasTypedIsSentBackSoTheBuyerDoesntRetypeIt() throws Exception {
+        mockMvc.perform(form("email", "nope").sessionAttr("userId", 9))
+                .andExpect(flash().attribute("form", org.hamcrest.Matchers.allOf(
+                        org.hamcrest.Matchers.hasEntry("firstName", "Sam"),
+                        org.hamcrest.Matchers.hasEntry("email", "nope"))));
+    }
+
+    @Test
+    void aBoxLeftOutOfTheFormCountsAsMissingInsteadOfAnErrorPage() throws Exception {
+        mockMvc.perform(post("/checkout/stripe").sessionAttr("userId", 9).param("listingId", "5"))
+                .andExpect(redirectedUrl("/checkout?listing=5&problem=missing"));
+    }
+
+    @Test
+    void theOrderIsSavedWithTidiedUpDetails() throws Exception {
+        when(listingService.getById(5)).thenReturn(listing(2, Listing.Status.active));
+        // stop just after the order is saved, so Stripe is never called
+        when(paymentService.createPendingOrder(any(), any(), any(), any(), any(), any(), any(), any(), any()))
+                .thenThrow(new IllegalStateException("stop here"));
+
+        try {
+            mockMvc.perform(post("/checkout/stripe").sessionAttr("userId", 9)
+                    .param("listingId", "5").param("firstName", " Sam ").param("lastName", "Lee")
+                    .param("address", "1 High Street").param("town", "Glasgow")
+                    .param("postcode", " g1 1aa ").param("email", " sam@example.com "));
+        } catch (Exception expected) {
+            // the IllegalStateException above
+        }
+
+        verify(paymentService).createPendingOrder(eq(5), eq(9), any(), eq("Sam"), eq("Lee"), eq("1 High Street"),
+                eq("Glasgow"), eq("G1 1AA"), eq("sam@example.com"));
+    }
+
+    @Test
     void youCantPayForYourOwnListing() throws Exception {
         when(listingService.getById(5)).thenReturn(listing(9, Listing.Status.active));
 
@@ -139,4 +197,4 @@ class StripeCheckoutControllerTest {
                 .andExpect(model().attribute("error",
                         "Payments aren't set up on this computer yet (STRIPE_SECRET_KEY is missing)."));
     }
-}
+}

@@ -377,6 +377,51 @@ class ListingControllerTest {
                 .andExpect(model().attributeExists("grades", "storageChoices"));
     }
 
+    // ---------- "What's included" boxes (sustainability score) ----------
+
+    @Test
+    void theWhatsIncludedBoxesArePassedOn() throws Exception {
+        when(listingService.getModel(3)).thenReturn(iphone13());
+        when(listingService.create(any(), any())).thenReturn(11);
+
+        mockMvc.perform(post("/listings").sessionAttr("userId", 2)
+                        .param("modelId", "3").param("gradeId", "2").param("storageGb", "128").param("ramGb", "4")
+                        .param("colour", "Midnight").param("battery", "90").param("price", "199.99")
+                        .param("hasCharger", "yes").param("plasticFreePackaging", "yes"))
+                .andExpect(redirectedUrl("/listings/11"));
+
+        verify(listingService).create(2, new NewListing(3, null, null, 128, 4, "Midnight", 2, 90,
+                new BigDecimal("199.99"), null, false, true, true));
+    }
+
+    @Test
+    void unTickedBoxesAreSentAsNo() throws Exception {
+        when(listingService.getModel(3)).thenReturn(iphone13());
+        when(listingService.create(any(), any())).thenReturn(11);
+
+        mockMvc.perform(post("/listings").sessionAttr("userId", 2)
+                        .param("modelId", "3").param("gradeId", "2").param("storageGb", "128").param("ramGb", "4")
+                        .param("colour", "Midnight").param("battery", "90").param("price", "199.99")
+                        .param("hasCharger", "yes"))
+                .andExpect(redirectedUrl("/listings/11"));
+
+        verify(listingService).create(2, new NewListing(3, null, null, 128, 4, "Midnight", 2, 90,
+                new BigDecimal("199.99"), null, false, true, false));
+    }
+
+    @Test
+    void tickedBoxesStayTickedWhenTheFormComesBack() throws Exception {
+        when(listingService.create(any(), any()))
+                .thenThrow(new ValidationException(Map.of("price", "Enter a price above 0.")));
+
+        mockMvc.perform(post("/listings").sessionAttr("userId", 2)
+                        .param("customBrand", "Sony").param("customModel", "Xperia").param("gradeId", "2")
+                        .param("storageGb", "128").param("colour", "Black").param("battery", "90").param("price", "0")
+                        .param("plasticFreePackaging", "yes"))
+                .andExpect(view().name("sell"))
+                .andExpect(model().attribute("form", org.hamcrest.Matchers.hasEntry("plasticFreePackaging", "yes")));
+    }
+
     // ---------- checking what was typed ----------
 
     @Test
