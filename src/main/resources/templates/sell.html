@@ -30,41 +30,74 @@
 
 				<div class="form-grid">
 					<th:block th:if="${phone == null}">
-						<div class="field" th:classappend="${fieldErrors?.get('customBrand') != null} ? 'has-error'"><label for="brand">Brand</label><input id="brand" name="customBrand" maxlength="40" placeholder="e.g. Sony" th:value="${form?.get('customBrand')}"><p class="field-error" th:if="${fieldErrors?.get('customBrand') != null}" th:text="${fieldErrors.get('customBrand')}">Error</p></div>
-						<div class="field" th:classappend="${fieldErrors?.get('customModel') != null} ? 'has-error'"><label for="model-name">Model</label><input id="model-name" name="customModel" maxlength="80" placeholder="e.g. Xperia 5 V" th:value="${form?.get('customModel')}"><p class="field-error" th:if="${fieldErrors?.get('customModel') != null}" th:text="${fieldErrors.get('customModel')}">Error</p></div>
+						<div class="field" th:classappend="${fieldErrors?.get('customBrand') != null} ? 'has-error'"><label for="brand">Brand</label><input id="brand" name="customBrand" maxlength="40" placeholder="e.g. Sony" th:value="${form?.get('customBrand')}" aria-describedby="brand-error" th:aria-invalid="${fieldErrors?.get('customBrand') != null} ? 'true'"><p class="field-error" id="brand-error" th:if="${fieldErrors?.get('customBrand') != null}" th:text="${fieldErrors.get('customBrand')}">Error</p></div>
+						<div class="field" th:classappend="${fieldErrors?.get('customModel') != null} ? 'has-error'"><label for="model-name">Model</label><input id="model-name" name="customModel" maxlength="80" placeholder="e.g. Xperia 5 V" th:value="${form?.get('customModel')}" aria-describedby="model-name-help model-name-error" th:aria-invalid="${fieldErrors?.get('customModel') != null} ? 'true'"><p class="field-error" id="model-name-error" th:if="${fieldErrors?.get('customModel') != null}" th:text="${fieldErrors.get('customModel')}">Error</p>
+							<details class="field-help" id="model-name-help"><summary>How do I find this?</summary>
+								<p><strong>iPhone:</strong> Settings &gt; General &gt; About, then Model Name.<br><strong>Android:</strong> Settings &gt; About phone. It's usually at the top, next to the phone's name.</p>
+							</details></div>
 					</th:block>
 
 					<div class="field" th:classappend="${fieldErrors?.get('storageGb') != null} ? 'has-error'"><label for="storage">Storage</label>
-						<select id="storage" name="storageGb">
+						<select id="storage" name="storageGb" aria-describedby="storage-help storage-error" th:aria-invalid="${fieldErrors?.get('storageGb') != null} ? 'true'">
 							<option value="">Choose storage</option>
 							<option th:each="size : ${storageChoices}" th:value="${size}" th:selected="${form?.get('storageGb') == '' + size}" th:text="${size >= 1024} ? ${size / 1024} + 'TB' : ${size} + 'GB'">128GB</option>
 							<option value="other" th:selected="${form?.get('storageGb') == 'other'}">Other</option>
 						</select>
 						<div class="storage-other" id="storage-other"><label for="storage-other-input">Other size (GB)</label><input id="storage-other-input" name="storageOther" type="number" min="1" max="2048" placeholder="e.g. 32" th:value="${form?.get('storageOther')}"></div>
-						<p class="field-error" th:if="${fieldErrors?.get('storageGb') != null}" th:text="${fieldErrors.get('storageGb')}">Error</p></div>
+						<p class="field-error" id="storage-error" th:if="${fieldErrors?.get('storageGb') != null}" th:text="${fieldErrors.get('storageGb')}">Error</p>
+						<details class="field-help" id="storage-help"><summary>How do I find this?</summary>
+							<p><strong>iPhone:</strong> Settings &gt; General &gt; About, then Capacity.<br><strong>Android:</strong> Settings &gt; Storage, or Settings &gt; About phone.</p>
+							<p>Pick the size the phone was sold with (for example 128GB), not the space that's free.</p>
+						</details></div>
 
 					<div class="field" th:classappend="${fieldErrors?.get('ramGb') != null} ? 'has-error'"><label for="ram">RAM</label>
-						<select id="ram" name="ramGb">
+						<select id="ram" name="ramGb" aria-describedby="ram-help ram-error" th:aria-invalid="${fieldErrors?.get('ramGb') != null} ? 'true'">
 							<option value="" th:text="${phone == null} ? 'Not sure' : 'Choose RAM'">Choose RAM</option>
 							<option th:each="r : ${ramChoices}" th:value="${r}" th:selected="${form?.get('ramGb') == '' + r or (form == null and phone != null and #lists.size(ramChoices) == 1)}" th:text="${r} + 'GB'">8GB</option>
-						</select><p class="field-error" th:if="${fieldErrors?.get('ramGb') != null}" th:text="${fieldErrors.get('ramGb')}">Error</p></div>
+						</select><p class="field-error" id="ram-error" th:if="${fieldErrors?.get('ramGb') != null}" th:text="${fieldErrors.get('ramGb')}">Error</p>
+						<details class="field-help" id="ram-help"><summary>How do I find this?</summary>
+							<p><strong>Android:</strong> Settings &gt; About phone, or Settings &gt; About phone &gt; Hardware/Device information on some models.<br><strong>iPhone:</strong> iPhones don't show their RAM. If your phone is in our list we've filled it in for you.</p>
+						</details></div>
 
 					<div class="field" th:classappend="${fieldErrors?.get('colour') != null} ? 'has-error'"><label for="colour">Colour</label>
-						<select id="colour" name="colour" th:if="${phone != null and !#lists.isEmpty(phone.colourList)}">
+						<select id="colour" name="colour" th:if="${phone != null and !#lists.isEmpty(phone.colourList)}" aria-describedby="colour-error" th:aria-invalid="${fieldErrors?.get('colour') != null} ? 'true'">
 							<option value="">Choose colour</option>
 							<option th:each="c : ${phone.colourList}" th:value="${c}" th:selected="${form?.get('colour') == c}" th:text="${c}">Midnight</option>
 						</select>
-						<input id="colour" name="colour" maxlength="60" placeholder="e.g. Midnight" th:unless="${phone != null and !#lists.isEmpty(phone.colourList)}" th:value="${form?.get('colour')}">
-						<p class="field-error" th:if="${fieldErrors?.get('colour') != null}" th:text="${fieldErrors.get('colour')}">Error</p></div>
+						<input id="colour" name="colour" maxlength="60" placeholder="e.g. Midnight" th:unless="${phone != null and !#lists.isEmpty(phone.colourList)}" th:value="${form?.get('colour')}" aria-describedby="colour-error" th:aria-invalid="${fieldErrors?.get('colour') != null} ? 'true'">
+						<p class="field-error" id="colour-error" th:if="${fieldErrors?.get('colour') != null}" th:text="${fieldErrors.get('colour')}">Error</p></div>
 
 					<div class="field" th:classappend="${fieldErrors?.get('gradeId') != null} ? 'has-error'"><label for="condition">Overall condition</label>
-						<select id="condition" name="gradeId">
+						<select id="condition" name="gradeId" aria-describedby="condition-help condition-error" th:aria-invalid="${fieldErrors?.get('gradeId') != null} ? 'true'">
 							<option value="">Choose condition</option>
 							<option th:each="g : ${grades}" th:value="${g.id}" th:selected="${form?.get('gradeId') == '' + g.id}" th:text="${g.name}">Excellent</option>
-						</select><p class="field-error" th:if="${fieldErrors?.get('gradeId') != null}" th:text="${fieldErrors.get('gradeId')}">Error</p></div>
-					<div class="field" th:classappend="${fieldErrors?.get('battery') != null} ? 'has-error'"><label for="battery">Battery health (%)</label><input id="battery" name="battery" type="number" min="1" max="100" placeholder="89" th:value="${form?.get('battery')}"><p class="field-error" th:if="${fieldErrors?.get('battery') != null}" th:text="${fieldErrors.get('battery')}">Error</p></div>
-					<div class="field" th:classappend="${fieldErrors?.get('price') != null} ? 'has-error'"><label for="price">Price (£)</label><input id="price" name="price" type="number" min="1" max="99999999.99" step="0.01" placeholder="250" th:value="${form?.get('price')}"><p class="field-error" th:if="${fieldErrors?.get('price') != null}" th:text="${fieldErrors.get('price')}">Error</p></div>
-					<div class="field field-full" th:classappend="${fieldErrors?.get('notes') != null} ? 'has-error'"><label for="description">Description</label><textarea id="description" name="notes" maxlength="2000" placeholder="How has the phone been used? What is included?" th:text="${form?.get('notes')}"></textarea><p class="field-error" th:if="${fieldErrors?.get('notes') != null}" th:text="${fieldErrors.get('notes')}">Error</p></div>
+						</select><p class="field-error" id="condition-error" th:if="${fieldErrors?.get('gradeId') != null}" th:text="${fieldErrors.get('gradeId')}">Error</p>
+						<details class="field-help" id="condition-help"><summary>Which one should I pick?</summary>
+							<p>Look at the screen, back and edges in good light, with the screen off and on. If you're between two, pick the lower one: buyers trust sellers who don't overstate the condition.</p>
+						</details></div>
+
+					<div class="field" th:classappend="${fieldErrors?.get('battery') != null} ? 'has-error'"><label for="battery">Battery health (%)</label>
+						<input id="battery" name="battery" type="number" min="1" max="100" placeholder="89" th:value="${form?.get('battery')}" aria-describedby="battery-help battery-error" th:aria-invalid="${fieldErrors?.get('battery') != null} ? 'true'">
+						<p class="field-error" id="battery-error" th:if="${fieldErrors?.get('battery') != null}" th:text="${fieldErrors.get('battery')}">Error</p>
+						<details class="field-help" id="battery-help"><summary>How do I find this?</summary>
+							<p><strong>iPhone:</strong> Settings &gt; Battery &gt; Battery Health (called Battery Health &amp; Charging on newer iOS), then Maximum Capacity.</p>
+							<p><strong>Samsung Galaxy:</strong> Settings &gt; Battery &gt; Battery information on newer models. You can also open the Samsung Members app and go to Support &gt; Phone diagnostics &gt; Battery status.</p>
+							<p><strong>Google Pixel:</strong> Settings &gt; Battery &gt; Battery health.</p>
+							<p><strong>Other Android phones:</strong> look in Settings &gt; Battery or Settings &gt; About phone for "Battery information", "Battery status" or "Battery health". Menu names vary between phones.</p>
+							<p>If your phone only says something like "Normal" or "Good" instead of a percentage, enter your best estimate and mention it in the description.</p>
+						</details></div>
+
+					<div class="field" th:classappend="${fieldErrors?.get('price') != null} ? 'has-error'"><label for="price">Price (£)</label><input id="price" name="price" type="number" min="1" max="99999999.99" step="0.01" placeholder="250" th:value="${form?.get('price')}" aria-describedby="price-error" th:aria-invalid="${fieldErrors?.get('price') != null} ? 'true'"><p class="field-error" id="price-error" th:if="${fieldErrors?.get('price') != null}" th:text="${fieldErrors.get('price')}">Error</p></div>
+					<div class="field field-full" th:classappend="${fieldErrors?.get('notes') != null} ? 'has-error'"><label for="description">Description</label><textarea id="description" name="notes" maxlength="2000" placeholder="How has the phone been used? What is included?" th:text="${form?.get('notes')}" aria-describedby="description-error" th:aria-invalid="${fieldErrors?.get('notes') != null} ? 'true'"></textarea><p class="field-error" id="description-error" th:if="${fieldErrors?.get('notes') != null}" th:text="${fieldErrors.get('notes')}">Error</p></div>
+
+					<!-- these two answers feed the listing's sustainability score (the listing_scores view):
+					     battery health counts 40%, condition 30%, and each of these 15% -->
+					<fieldset class="field field-full eco-answers" aria-describedby="eco-hint">
+						<legend class="field-label">What's included</legend>
+						<p class="form-note" id="eco-hint">Each one you tick adds 15 points to the phone's sustainability score, which buyers see on your listing. The rest of the score comes from battery health (40%) and condition (30%).</p>
+						<label class="checkbox-line"><input type="checkbox" name="hasCharger" value="yes" th:checked="${form?.get('hasCharger') == 'yes'}"> A charger is included</label>
+						<label class="checkbox-line"><input type="checkbox" name="plasticFreePackaging" value="yes" th:checked="${form?.get('plasticFreePackaging') == 'yes'}"> I'll post it in plastic-free packaging</label>
+					</fieldset>
 				</div>
 
 				<!-- shown when the price is over 90% of the 2024 Amazon UK price: the seller can still go ahead -->

@@ -16,17 +16,99 @@
 				<h2>Which phone are you selling?</h2>
 				<p class="muted">Pick it from our list and we'll fill in its specs and photo for you.</p>
 				<div class="form-grid">
+					<!-- the list has hundreds of phones, so a search box narrows it down.
+					     It's hidden until the script below runs: without JavaScript the full list still works -->
+					<div class="field field-full" id="model-search-field" hidden>
+						<label for="model-search">Search for your phone</label>
+						<input id="model-search" type="search" autocomplete="off" placeholder="e.g. iPhone 13 or Galaxy S22" aria-describedby="model-search-hint" aria-controls="model">
+						<p class="form-note" id="model-search-hint">Type part of the name, then choose your phone from the list below.</p>
+						<p class="form-note" id="model-count" role="status" aria-live="polite"></p>
+					</div>
 					<div class="field field-full" th:classappend="${fieldErrors?.get('model') != null} ? 'has-error'"><label for="model">Your phone</label>
-						<select id="model" name="model">
+						<select id="model" name="model" aria-describedby="model-error" th:aria-invalid="${fieldErrors?.get('model') != null} ? 'true'">
 							<option value="">Choose your phone</option>
 							<optgroup th:each="entry : ${modelsByBrand}" th:label="${entry.key}" label="Apple">
 								<option th:each="m : ${entry.value}" th:value="${m.id}" th:text="${m.brand} + ' ' + ${m.modelName}">Apple iPhone 13</option>
 							</optgroup>
-						</select><p class="field-error" th:if="${fieldErrors?.get('model') != null}" th:text="${fieldErrors.get('model')}">Error</p></div>
+						</select><p class="field-error" id="model-error" th:if="${fieldErrors?.get('model') != null}" th:text="${fieldErrors.get('model')}">Error</p></div>
 				</div>
 				<div class="form-actions"><button class="button" type="submit">Continue <span aria-hidden="true">&rarr;</span></button></div>
 				<p class="sell-other">Can't find it? <a class="quiet-link" th:href="@{/listings/new/other}" href="/listings/new/other">My phone isn't in the list &rarr;</a></p>
 			</form>
+			<script>
+				// Narrows the phone list as you type. Every word must appear in the name, in any order,
+				// so "s22 galaxy" finds "Samsung Galaxy S22". Screen readers hear how many phones match.
+				(function () {
+					var field = document.getElementById('model-search-field');
+					var search = document.getElementById('model-search');
+					var select = document.getElementById('model');
+					var count = document.getElementById('model-count');
+					if (!field || !search || !select || !count) return;
+
+					// remember every phone once, under the brand it is grouped by
+					var placeholder = select.options[0];
+					var groups = Array.prototype.map.call(select.querySelectorAll('optgroup'), function (group) {
+						return {
+							label: group.label,
+							phones: Array.prototype.map.call(group.querySelectorAll('option'), function (o) {
+								return { value: o.value, text: o.text };
+							})
+						};
+					});
+
+					function update() {
+						var words = search.value.toLowerCase().split(/\s+/).filter(Boolean);
+						var chosen = select.value;
+						var matches = [];
+						var groupsShown = 0;
+
+						select.innerHTML = '';
+						select.appendChild(placeholder);
+						groups.forEach(function (g) {
+							var group = document.createElement('optgroup');
+							group.label = g.label;
+							g.phones.forEach(function (p) {
+								var name = p.text.toLowerCase();
+								var fits = words.every(function (w) { return name.indexOf(w) !== -1; });
+								if (fits) {
+									group.appendChild(new Option(p.text, p.value, false, p.value === chosen));
+									matches.push(p);
+								}
+							});
+							if (group.children.length) {
+								select.appendChild(group);
+								groupsShown++;
+							}
+						});
+
+						if (words.length === 0) {
+							select.removeAttribute('size');   // back to a normal dropdown
+							count.textContent = '';
+							return;
+						}
+						// while searching, show the results as an open list instead of a closed dropdown
+						select.size = Math.max(2, Math.min(8, matches.length + groupsShown + 1));
+						if (matches.length === 0) {
+							count.textContent = 'No phones match "' + search.value.trim() + '". Check the spelling, or choose "My phone isn\'t in the list" below.';
+						} else if (matches.length === 1) {
+							select.value = matches[0].value;
+							count.textContent = '1 phone matches: ' + matches[0].text + '. It has been selected.';
+						} else {
+							count.textContent = matches.length + ' phones match. Choose yours from the list below.';
+						}
+					}
+
+					search.addEventListener('input', update);
+					search.addEventListener('keydown', function (e) {
+						// the down arrow, or Enter with nothing chosen yet, moves to the list instead of sending the form
+						if (e.key === 'ArrowDown' || (e.key === 'Enter' && select.value === '')) {
+							e.preventDefault();
+							select.focus();
+						}
+					});
+					field.hidden = false;
+				})();
+			</script>
 		</div>
 	</main>
 	<footer th:replace="~{fragments/footer :: siteFooter}"></footer>
