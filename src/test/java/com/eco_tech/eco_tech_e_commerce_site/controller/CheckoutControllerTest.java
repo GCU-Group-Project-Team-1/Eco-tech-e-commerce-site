@@ -109,6 +109,38 @@ class CheckoutControllerTest {
                 .andExpect(model().attribute("formError", "Please fill in every box."));
     }
 
+    @Test
+    void aDetailInTheWrongFormatShowsAMessage() throws Exception {
+        when(listingService.getById(5)).thenReturn(listing(2, Listing.Status.active));
+
+        mockMvc.perform(get("/checkout").param("listing", "5").param("problem", "invalid")
+                        .sessionAttr("userId", 9))
+                .andExpect(model().attribute("formError",
+                        "Some of your details need fixing. Check the boxes marked below."));
+    }
+
+    @Test
+    void theBoxMessagesAndTypedDetailsReachThePage() throws Exception {
+        when(listingService.getById(5)).thenReturn(listing(2, Listing.Status.active));
+
+        mockMvc.perform(get("/checkout").param("listing", "5").param("problem", "invalid")
+                        .flashAttr("fieldErrors", java.util.Map.of("postcode", "Enter a UK postcode, like G1 1AA."))
+                        .flashAttr("form", java.util.Map.of("postcode", "12345"))
+                        .sessionAttr("userId", 9))
+                .andExpect(model().attribute("fieldErrors",
+                        java.util.Map.of("postcode", "Enter a UK postcode, like G1 1AA.")))
+                .andExpect(model().attribute("form", java.util.Map.of("postcode", "12345")));
+    }
+
+    @Test
+    void anUnknownProblemCodeShowsNoMessage() throws Exception {
+        when(listingService.getById(5)).thenReturn(listing(2, Listing.Status.active));
+
+        mockMvc.perform(get("/checkout").param("listing", "5").param("problem", "<b>hi</b>")
+                        .sessionAttr("userId", 9))
+                .andExpect(model().attributeDoesNotExist("formError"));
+    }
+
     // ---------- paying ----------
 
     // buying without paying used to live here. Now only POST /checkout/stripe can start a purchase.
@@ -118,4 +150,4 @@ class CheckoutControllerTest {
                         .param("listingId", "5").param("firstName", "Sam").param("email", "sam@example.com"))
                 .andExpect(status().isMethodNotAllowed());
     }
-}
+}

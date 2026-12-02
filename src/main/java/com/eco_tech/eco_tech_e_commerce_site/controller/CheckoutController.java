@@ -26,7 +26,9 @@ public class CheckoutController {
 
     // Showing the page is all this class does now. Paying happens in StripeCheckoutController
     // (POST /checkout/stripe), so a phone is only marked sold after Stripe confirms the payment.
-    // "problem" is set when the form was sent back because a detail was missing or too long.
+    // "problem" is set when the form was sent back because a detail was missing, too long or the wrong format.
+    // StripeCheckoutController also sends "fieldErrors" (a message per box) and "form" (what was typed)
+    // as flash attributes, so they land in the model here without going in the address bar.
     @GetMapping("/checkout")
     public String checkout(@RequestParam("listing") Integer listingId,
                            @RequestParam(value = "problem", required = false) String problem,
@@ -48,6 +50,7 @@ public class CheckoutController {
         return switch (problem) {
             case "too-long" -> "One of your details is too long. Please shorten it and try again.";
             case "missing" -> "Please fill in every box.";
+            case "invalid" -> "Some of your details need fixing. Check the boxes marked below.";
             default -> null;
         };
     }
@@ -77,4 +80,4 @@ public class CheckoutController {
         }
         return listing;
     }
-}
+}

@@ -16,16 +16,16 @@
 			<div class="product-layout" style="padding-top:0;grid-template-columns:1.2fr .8fr" th:if="${listing != null and (error == null)}">
 				<section>
 					<h2>Delivery details</h2>
-					<p class="notice" th:if="${formError}" th:text="${formError}">One of your details is too long. Please shorten it and try again.</p>
-					<form class="form-panel" th:action="@{/checkout/stripe}" action="/checkout/stripe" method="post">
+					<p class="notice" role="alert" th:if="${formError}" th:text="${formError}">One of your details is too long. Please shorten it and try again.</p>
+					<form class="form-panel" th:action="@{/checkout/stripe}" action="/checkout/stripe" method="post" novalidate>
 						<input type="hidden" name="listingId" th:value="${listing.id}">
 						<div class="form-grid">
-							<div class="field"><label for="first-name">First name</label><input id="first-name" name="firstName" autocomplete="given-name" maxlength="60" required></div>
-							<div class="field"><label for="last-name">Last name</label><input id="last-name" name="lastName" autocomplete="family-name" maxlength="60" required></div>
-							<div class="field field-full"><label for="address">Address</label><input id="address" name="address" autocomplete="street-address" maxlength="255" required></div>
-							<div class="field"><label for="town">Town / city</label><input id="town" name="town" autocomplete="address-level2" maxlength="100" required></div>
-							<div class="field"><label for="postcode">Postcode</label><input id="postcode" name="postcode" autocomplete="postal-code" maxlength="20" required></div>
-							<div class="field field-full"><label for="email">Email for updates</label><input id="email" name="email" type="email" autocomplete="email" maxlength="255" required></div>
+							<div class="field" th:classappend="${fieldErrors?.get('firstName') != null} ? 'has-error'"><label for="first-name">First name</label><input id="first-name" name="firstName" autocomplete="given-name" maxlength="60" th:value="${form?.get('firstName')}" required aria-describedby="first-name-error" th:aria-invalid="${fieldErrors?.get('firstName') != null} ? 'true'"><p class="field-error" id="first-name-error" th:if="${fieldErrors?.get('firstName') != null}" th:text="${fieldErrors.get('firstName')}">Error</p></div>
+							<div class="field" th:classappend="${fieldErrors?.get('lastName') != null} ? 'has-error'"><label for="last-name">Last name</label><input id="last-name" name="lastName" autocomplete="family-name" maxlength="60" th:value="${form?.get('lastName')}" required aria-describedby="last-name-error" th:aria-invalid="${fieldErrors?.get('lastName') != null} ? 'true'"><p class="field-error" id="last-name-error" th:if="${fieldErrors?.get('lastName') != null}" th:text="${fieldErrors.get('lastName')}">Error</p></div>
+							<div class="field field-full" th:classappend="${fieldErrors?.get('address') != null} ? 'has-error'"><label for="address">Address</label><input id="address" name="address" autocomplete="street-address" maxlength="255" th:value="${form?.get('address')}" required aria-describedby="address-error" th:aria-invalid="${fieldErrors?.get('address') != null} ? 'true'"><p class="field-error" id="address-error" th:if="${fieldErrors?.get('address') != null}" th:text="${fieldErrors.get('address')}">Error</p></div>
+							<div class="field" th:classappend="${fieldErrors?.get('town') != null} ? 'has-error'"><label for="town">Town / city</label><input id="town" name="town" autocomplete="address-level2" maxlength="100" th:value="${form?.get('town')}" required aria-describedby="town-error" th:aria-invalid="${fieldErrors?.get('town') != null} ? 'true'"><p class="field-error" id="town-error" th:if="${fieldErrors?.get('town') != null}" th:text="${fieldErrors.get('town')}">Error</p></div>
+							<div class="field" th:classappend="${fieldErrors?.get('postcode') != null} ? 'has-error'"><label for="postcode">Postcode</label><input id="postcode" name="postcode" placeholder="e.g. G1 1AA" autocomplete="postal-code" maxlength="20" th:value="${form?.get('postcode')}" required aria-describedby="postcode-error" th:aria-invalid="${fieldErrors?.get('postcode') != null} ? 'true'"><p class="field-error" id="postcode-error" th:if="${fieldErrors?.get('postcode') != null}" th:text="${fieldErrors.get('postcode')}">Error</p></div>
+							<div class="field field-full" th:classappend="${fieldErrors?.get('email') != null} ? 'has-error'"><label for="email">Email for updates</label><input id="email" name="email" type="email" placeholder="you@example.com" autocomplete="email" maxlength="255" th:value="${form?.get('email')}" required aria-describedby="email-error" th:aria-invalid="${fieldErrors?.get('email') != null} ? 'true'"><p class="field-error" id="email-error" th:if="${fieldErrors?.get('email') != null}" th:text="${fieldErrors.get('email')}">Error</p></div>
 						</div>
 						<p class="form-note" style="margin-top:17px">You'll pay securely on Stripe's page next. We never see your card details.</p>
 						<button class="button" type="submit" style="margin-top:8px">Pay with Stripe <span aria-hidden="true">&rarr;</span></button>
@@ -45,4 +45,4 @@
 	</main>
 	<footer th:replace="~{fragments/footer :: siteFooter}"></footer>
 </body>
-</html>
+</html>
