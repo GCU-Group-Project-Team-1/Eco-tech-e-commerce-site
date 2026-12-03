@@ -70,10 +70,10 @@ To run the automated tests instead: `.\mvnw.cmd test` (Windows) or `./mvnw test`
 
 These accounts are created automatically with the sample data. They all use the password **`Password123!`**
 
-`alex.morgan@example.com`, Alex Morgan, Personal, listings: 2, 6 (draft)
-`jamie.reid@example.com`, Jamie Reid, Personal, listings: 1, 7, 8 (sold)
-`shop@example.com`, Green Phones Ltd, Business, listings: 3, 4, 5
-`admin@example.com`, Eco-Tech Admin, Personal, listings: none
+- `alex.morgan@example.com`, Alex Morgan, Personal, listings: 2, 6 (draft)
+- `jamie.reid@example.com`, Jamie Reid, Personal, listings: 1, 7, 8 (sold)
+- `shop@example.com`, Green Phones Ltd, Business, listings: 3, 4, 5
+- `admin@example.com`, Eco-Tech Admin, Personal, listings: none
 
 You can't buy your own listing, so to test buying, log in as Alex Morgan and buy listing 1 (iPhone, £329), for example. You can also sign up for a new account.
 
