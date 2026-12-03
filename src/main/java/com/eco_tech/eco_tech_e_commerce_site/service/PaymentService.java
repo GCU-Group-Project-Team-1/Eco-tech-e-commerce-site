@@ -84,7 +84,7 @@ public class PaymentService {
         Optional<Order> order = findByRef(ref);
         if (order.isEmpty()) return;
 
-        // same guard as ListingService.buy(): only an active phone can be sold
+        // only an active phone can be sold, so a phone already sold can't be sold again
         int sold = Sql.run(() -> DBManager.executeUpdate(
                 "UPDATE phone_listing SET status = 'sold' WHERE listing_id = ? AND status = 'active'",
                 order.get().listingId()));

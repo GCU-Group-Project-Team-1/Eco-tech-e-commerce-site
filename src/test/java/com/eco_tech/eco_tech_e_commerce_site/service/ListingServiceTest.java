@@ -873,29 +873,4 @@ class ListingServiceTest {
             assertThat(service.withdraw(5, 3)).isFalse();
         }
     }
-
-    @Test
-    void buyOnlyWorksOnActiveListingsAndNotForTheSeller() {
-        FakeDb fake = new FakeDb().respond(call -> call.method().equals("executeUpdate") ? 1 : null);
-
-        boolean result;
-        try (MockedStatic<DBManager> ignored = fake.install()) {
-            result = service.buy(5, 9);
-        }
-
-        assertThat(result).isTrue();
-        FakeDb.Call update = fake.calls("executeUpdate").get(0);
-        assertThat(update.sql()).contains("'sold'").contains("status = 'active'").contains("seller_id <> ?");
-        assertThat(update.arg(1)).isEqualTo(5);
-        assertThat(update.arg(2)).isEqualTo(9);
-    }
-
-    @Test
-    void buyFailsWhenSomeoneElseGotThereFirst() {
-        FakeDb fake = new FakeDb().respond(call -> call.method().equals("executeUpdate") ? 0 : null);
-
-        try (MockedStatic<DBManager> ignored = fake.install()) {
-            assertThat(service.buy(5, 9)).isFalse();
-        }
-    }
 }

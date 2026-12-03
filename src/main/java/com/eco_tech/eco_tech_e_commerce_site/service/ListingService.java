@@ -317,16 +317,6 @@ public class ListingService {
         return rows == 1;
     }
 
-    // there's no orders table so buying just marks the phone as sold
-    // the where clause stops two people buying the same phone, or you buying your own
-    public boolean buy(Integer listingId, Integer buyerId) {
-        int rows = Sql.run(() -> DBManager.executeUpdate(
-                "UPDATE phone_listing SET status = 'sold' "
-                        + "WHERE listing_id = ? AND status = 'active' AND seller_id <> ?",
-                listingId, buyerId));
-        return rows == 1;
-    }
-
     // ---------- turning rows into objects ----------
 
     private List<Listing> toListings(List<Map<String, Object>> rows) {
