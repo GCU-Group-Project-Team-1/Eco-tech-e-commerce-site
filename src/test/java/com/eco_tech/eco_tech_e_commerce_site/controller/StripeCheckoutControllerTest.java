@@ -4,6 +4,8 @@ import com.eco_tech.eco_tech_e_commerce_site.model.Listing;
 import com.eco_tech.eco_tech_e_commerce_site.model.User;
 import com.eco_tech.eco_tech_e_commerce_site.service.ListingService;
 import com.eco_tech.eco_tech_e_commerce_site.service.PaymentService;
+import com.stripe.exception.StripeException;
+import com.stripe.model.checkout.Session;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.util.ReflectionTestUtils;
@@ -13,6 +15,7 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 import java.math.BigDecimal;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 
 import static org.mockito.Mockito.mock;
@@ -22,6 +25,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.never;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.flash;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.model;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
@@ -197,4 +201,88 @@ class StripeCheckoutControllerTest {
                 .andExpect(model().attribute("error",
                         "Payments aren't set up on this computer yet (STRIPE_SECRET_KEY is missing)."));
     }
-}
+
+    // ---------- bug log row 13: same phone bought twice ----------
+
+    // swaps in a controller whose Stripe lookups give the answer the test wants (no real Stripe call)
+    private void fakeStripe(Session answer, StripeException failure) {
+        controller = new StripeCheckoutController(listingService, paymentService) {
+            @Override
+            protected Session retrieveSession(String sessionId) throws StripeException {
+                if (failure != null) throw failure;
+                return answer;
+            }
+        };
+        ReflectionTestUtils.setField(controller, "secretKey", "sk_test_fake");
+        ReflectionTestUtils.setField(controller, "webhookSecret", "whsec_fake");
+        ReflectionTestUtils.setField(controller, "baseUrl", "http://localhost:8080");
+        mockMvc = MockMvcBuilders.standaloneSetup(controller)
+                .setViewResolvers(TestViews.resolver())
+                .build();
+    }
+
+    private static Session stripeSession(String paymentStatus, String status) {
+        Session session = mock(Session.class);
+        when(session.getPaymentStatus()).thenReturn(paymentStatus);
+        when(session.getStatus()).thenReturn(status);
+        return session;
+    }
+
+    @Test
+    void aPaymentNobodyCameBackForIsRecordedBeforeSomeoneElseCanBuy() throws Exception {
+        // an earlier buyer paid on Stripe and closed the tab, and there's no webhook
+        fakeStripe(stripeSession("paid", "complete"), null);
+        when(paymentService.pendingOrdersFor(5))
+                .thenReturn(List.of(new PaymentService.PendingOrder("old-ref", "cs_test_old")));
+        // once markPaid has run, the phone is sold
+        when(listingService.getById(5)).thenReturn(listing(2, Listing.Status.sold));
+
+        mockMvc.perform(form(null, null).sessionAttr("userId", 9))
+                .andExpect(model().attribute("error", "Sorry, that phone isn't available any more."));
+
+        verify(paymentService).markPaid("old-ref");
+        verify(paymentService, never()).createPendingOrder(any(), any(), any(), any(), any(), any(), any(), any(), any());
+    }
+
+    @Test
+    void anExpiredUnpaidOrderIsCancelled() throws Exception {
+        fakeStripe(stripeSession("unpaid", "expired"), null);
+        when(paymentService.pendingOrdersFor(5))
+                .thenReturn(List.of(new PaymentService.PendingOrder("old-ref", "cs_test_old")));
+        when(listingService.getById(5)).thenReturn(listing(2, Listing.Status.active));
+        // stop before the real Stripe call
+        when(paymentService.isHeldByAnotherBuyer(5, 9)).thenReturn(true);
+
+        mockMvc.perform(form(null, null).sessionAttr("userId", 9));
+
+        verify(paymentService).markCancelled("old-ref");
+        verify(paymentService, never()).markPaid(any());
+    }
+
+    @Test
+    void anOrderThatNeverReachedStripeIsSkipped() throws Exception {
+        fakeStripe(null, mock(StripeException.class));   // would fail if it asked Stripe
+        when(paymentService.pendingOrdersFor(5))
+                .thenReturn(List.of(new PaymentService.PendingOrder("old-ref", null)));
+        when(listingService.getById(5)).thenReturn(listing(2, Listing.Status.active));
+        when(paymentService.isHeldByAnotherBuyer(5, 9)).thenReturn(true);
+
+        mockMvc.perform(form(null, null).sessionAttr("userId", 9))
+                .andExpect(model().attribute("error",
+                        "Someone else is paying for that phone right now. Try again in a few minutes."));
+    }
+
+    @Test
+    void ifStripeCantBeCheckedNobodyElseCanBuy() throws Exception {
+        fakeStripe(null, mock(StripeException.class));
+        when(paymentService.pendingOrdersFor(5))
+                .thenReturn(List.of(new PaymentService.PendingOrder("old-ref", "cs_test_old")));
+
+        mockMvc.perform(form(null, null).sessionAttr("userId", 9))
+                .andExpect(view().name("checkout"))
+                .andExpect(model().attribute("error",
+                        "We couldn't check whether that phone is still available. Please try again in a minute."));
+
+        verify(paymentService, never()).createPendingOrder(any(), any(), any(), any(), any(), any(), any(), any(), any());
+    }
+}
