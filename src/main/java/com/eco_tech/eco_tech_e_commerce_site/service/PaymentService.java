@@ -4,6 +4,7 @@ import com.eco_tech.eco_tech_e_commerce_site.database.DBManager;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -53,6 +54,22 @@ public class PaymentService {
                         + "AND status = 'pending' AND created_at > (NOW() - INTERVAL 31 MINUTE)",
                 listingId, buyerId));
         return !rows.isEmpty() && Sql.toInt(rows.get(0).get("n")) > 0;
+    }
+
+    // an order still waiting to hear back from Stripe.
+    // stripeSessionId is null if creating the Stripe page failed, so it can't have been paid.
+    public record PendingOrder(String ref, String stripeSessionId) {}
+
+    // every order for this phone that is still pending, whoever the buyer is
+    public List<PendingOrder> pendingOrdersFor(Integer listingId) {
+        List<Map<String, Object>> rows = Sql.run(() -> DBManager.query(
+                "SELECT order_ref, stripe_session_id FROM orders WHERE listing_id = ? AND status = 'pending'",
+                listingId));
+        List<PendingOrder> orders = new ArrayList<>();
+        for (Map<String, Object> r : rows) {
+            orders.add(new PendingOrder((String) r.get("order_ref"), (String) r.get("stripe_session_id")));
+        }
+        return orders;
     }
 
     public Optional<Order> findByRef(String ref) {

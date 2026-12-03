@@ -95,6 +95,12 @@ public class StripeCheckoutController {
             return "checkout";
         }
 
+        // before anyone else can buy, find out what happened to earlier unfinished payments for this phone
+        if (!settlePendingOrders(listingId)) {
+            model.addAttribute("error", "We couldn't check whether that phone is still available. Please try again in a minute.");
+            return "checkout";
+        }
+
         // never trust the browser: load the phone and its price from the database
         Listing listing;
         try {
@@ -265,6 +271,36 @@ public class StripeCheckoutController {
 
     // ---------- helpers ----------
 
+    // Asks Stripe about every order for this phone that is still "pending" (bug log row 13).
+    // Without the webhook, a buyer who pays and then closes the tab never comes back to the
+    // success page, so their order stays pending and the phone goes back on sale once the
+    // 31-minute hold runs out. Someone else could then pay for the same phone.
+    // Checking with Stripe here records that payment first, so the phone shows as sold.
+    // Returns false if Stripe can't be reached, so we never risk selling a phone twice.
+    private boolean settlePendingOrders(Integer listingId) {
+        for (PaymentService.PendingOrder pending : paymentService.pendingOrdersFor(listingId)) {
+            if (pending.stripeSessionId() == null) continue;   // never reached Stripe, so not paid
+            try {
+                Session session = retrieveSession(pending.stripeSessionId());
+                if ("paid".equals(session.getPaymentStatus())) {
+                    paymentService.markPaid(pending.ref());        // marks the phone sold
+                } else if ("expired".equals(session.getStatus())) {
+                    paymentService.markCancelled(pending.ref());   // the buyer never paid
+                }
+                // otherwise the buyer is still on Stripe's page: the hold covers that
+            } catch (StripeException e) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    // on its own so the tests can fake Stripe's answer instead of calling Stripe
+    protected Session retrieveSession(String sessionId) throws StripeException {
+        Stripe.apiKey = secretKey;
+        return Session.retrieve(sessionId);
+    }
+
     // Stripe wants whole pence, so £329.00 becomes 32900
     private static SessionCreateParams.LineItem lineItem(String name, BigDecimal pounds) {
         long pence = pounds.movePointRight(2).setScale(0, RoundingMode.HALF_UP).longValueExact();
@@ -279,4 +315,4 @@ public class StripeCheckoutController {
                         .build())
                 .build();
     }
-}
+}
