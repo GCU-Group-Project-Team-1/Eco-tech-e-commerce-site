@@ -45,7 +45,7 @@ The website allows users to browse available phones, search and filter listings,
 
 ## Running the Application
 
-1. Clone or download the repository (see **Submitted Version** above).
+1. Clone or download the repository.
 2. Open the XAMPP Control Panel and click **Start** next to **MySQL**.
 3. For payments, put the `.env` file supplied with our submission in the project folder (next to `pom.xml`). See **Stripe Payments** below. Everything else works without it.
 4. Open a terminal in the project folder (the one containing `pom.xml`) and run:
