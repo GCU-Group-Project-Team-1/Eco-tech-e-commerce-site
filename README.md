@@ -38,24 +38,55 @@ The website allows users to browse available phones, search and filter listings,
 
 ## Requirements
 
-Before running the application, ensure the following are available:
+- Java JDK 21 or newer
+- XAMPP 8.2.x (includes MariaDB 10.4)
+- web browser
+- internet connection (first run for maven dependencies)
 
-1. Java 21 or newer.
-2. XAMPP with MySQL/MariaDB.
-3. The project files from GitHub.
-4. An appropriate development environment or terminal.
+## Running the Application
 
-Check your Java installation using:
+1. Clone or download the repository.
+2. Open the XAMPP Control Panel and click **Start** next to **MySQL**.
+3. For payments, put the `.env` file supplied with our submission in the project folder (next to `pom.xml`). See **Stripe Payments** below. Everything else works without it.
+4. Open a terminal in the project folder (the one containing `pom.xml`) and run:
 
-```bash
-java -version
-```
+   Windows (PowerShell or Command Prompt):
+   ```powershell
+   .\mvnw.cmd spring-boot:run
+   ```
+   macOS / Linux:
+   ```bash
+   chmod +x mvnw
+   ./mvnw spring-boot:run
+   ```
+   The first run takes a few minutes while libraries download. The site is ready when the terminal shows `Started EcoTechECommerceSiteApplication`.
+   
+6. Open http://localhost:8080 in your browser.
+7. To stop the site, press `Ctrl + C` in the terminal.
+
+To run the automated tests instead: `.\mvnw.cmd test` (Windows) or `./mvnw test` (macOS/Linux). The tests don't need the database or the internet once the libraries are downloaded.
+
+## Test Login Details
+
+These accounts are created automatically with the sample data. They all use the password **`Password123!`**
+
+- `alex.morgan@example.com`, Alex Morgan, Personal, listings: 2, 6 (draft)
+- `jamie.reid@example.com`, Jamie Reid, Personal, listings: 1, 7, 8 (sold)
+- `shop@example.com`, Green Phones Ltd, Business, listings: 3, 4, 5
+- `admin@example.com`, Eco-Tech Admin, Personal, listings: none
+
+You can't buy your own listing, so to test buying, log in as Alex Morgan and buy listing 1 (iPhone, £329), for example. You can also sign up for a new account.
 
 ## Database Setup
 
 The application uses MySQL/MariaDB and Flyway for database migrations.
 
 Flyway manages database changes and records completed migrations in the `flyway_schema_history` table. This prevents the same migration from being applied repeatedly.
+
+If the site fails to start with "column count of mysql.proc is wrong" run the following:
+- Windows: `C:\xampp\mysql\bin\mysql_upgrade.exe -u root`
+- Linux: `sudo /opt/lampp/bin/mysql_upgrade -u root`
+- macOS: `sudo /Applications/XAMPP/xamppfiles/bin/mysql_upgrade -u root`
 
 ### Important Database Notes
 
@@ -68,26 +99,6 @@ Flyway manages database changes and records completed migrations in the `flyway_
 - If the application reports that the column count of `mysql.proc` is incorrect, the XAMPP MariaDB installation may need updating.
 
 Older versions of the project used a manual database import from `src/main/resources/sql/phone_data.sql` and a cleanup migration. Check the current Flyway configuration before using those older instructions.
-
-## Running the Application
-
-1. Download or clone the GitHub repository.
-2. Switch to the `main` branch and pull the latest changes.
-3. Open XAMPP and start MySQL/MariaDB.
-4. Open a terminal in the project folder containing `pom.xml`.
-5. Run the application using the Maven wrapper.
-
-On Windows:
-
-```powershell
-.\mvnw.cmd spring-boot:run
-```
-
-6. Open the website in your browser:
-
-http://localhost:8080
-
-7. To stop the application, press `Ctrl + C` in the terminal.
 
 ## Website Testing
 
@@ -111,7 +122,7 @@ Use the selling form to create a phone listing. Confirm that the listing appears
 
 ### Buying a Phone
 
-Use a separate test account to purchase a listed phone. Check that the checkout process works and that the listing is marked as sold after payment confirmation.
+Log in as a test account that doesn't own the phone (see Test Login Details), buy it and pay with the Stripe test card below. Check that the order confirmation appears and the listing is shown as sold.
 
 ### Account Protection
 
@@ -133,20 +144,13 @@ The orders table is managed through the Flyway migration:
 
 ### Stripe Setup
 
-1. Create or access a Stripe account.
-2. Open the Stripe Developer API keys section.
-3. Enable test mode.
-4. Obtain a test secret key beginning with `sk_test_`.
-5. Set the key as an environment variable in the same terminal used to run the application.
+**For markers:** a `.env` file containing our Stripe test key shall be supplied with the submission. Copy it into the project folder next to `pom.xml`, named exactly `.env`. If it was downloaded as `stripe.env` or `.env.txt`, rename it. Then start the site as normal.
 
-For Windows PowerShell:
+**For the team:** the same `.env` file you should already have. `.env` is in `.gitignore`, so it is never committed.
 
-```powershell
-$env:STRIPE_SECRET_KEY="YOUR_STRIPE_TEST_KEY"
-.\mvnw.cmd spring-boot:run
-```
+Without a `.env`, the whole site still works except paying, which shows "Payments aren't set up on this computer yet".
 
-Never commit Stripe secret keys or other credentials to GitHub.
+The key is a Stripe sandbox (test mode) key, so no real money can be taken. Setting `STRIPE_SECRET_KEY` as an environment variable also works, and takes priority over `.env`.
 
 ### Payment Process
 
