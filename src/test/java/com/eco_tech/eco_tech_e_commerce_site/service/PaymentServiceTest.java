@@ -1,6 +1,12 @@
 package com.eco_tech.eco_tech_e_commerce_site.service;
 //unit test for PaymentService.java covering different tests compared to stripeCheckoutControllerTest.java, which is a controller test.
 import java.math.BigDecimal;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+import com.eco_tech.eco_tech_e_commerce_site.database.DBManager;
+import org.mockito.MockedStatic;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -92,5 +98,31 @@ class PaymentServiceTest {
         assertTrue(paymentService.findByRef("   ").isEmpty());
 
         System.out.println("Result: PASS - Blank reference handled correctly.");
+    }
+
+    // bug log row 13: the controller asks Stripe about these before letting anyone else buy
+    @Test
+    void pendingOrdersForReturnsEveryPendingOrderForThatPhone() {
+        Map<String, Object> sentToStripe = new HashMap<>();
+        sentToStripe.put("order_ref", "ref-1");
+        sentToStripe.put("stripe_session_id", "cs_test_1");
+        Map<String, Object> neverReachedStripe = new HashMap<>();
+        neverReachedStripe.put("order_ref", "ref-2");
+        neverReachedStripe.put("stripe_session_id", null);
+
+        FakeDb fake = new FakeDb().respond(call ->
+                call.method().equals("query") ? List.of(sentToStripe, neverReachedStripe) : null);
+
+        List<PaymentService.PendingOrder> orders;
+        try (MockedStatic<DBManager> ignored = fake.install()) {
+            orders = paymentService.pendingOrdersFor(5);
+        }
+
+        assertEquals(List.of(new PaymentService.PendingOrder("ref-1", "cs_test_1"),
+                new PaymentService.PendingOrder("ref-2", null)), orders);
+        FakeDb.Call query = fake.calls("query").get(0);
+        assertTrue(query.sql().contains("status = 'pending'"));
+        assertTrue(query.sql().contains("listing_id = ?"));
+        assertEquals(5, query.arg(1));
     }
 }
